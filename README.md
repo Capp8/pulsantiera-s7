@@ -251,7 +251,7 @@ Se usi Claude Code sul PC, una pagina del telefono può mostrarti quando ha fini
 Chi controlla la pulsantiera controlla il PC, quindi la porta è chiusa per tutti gli altri.
 
 ```mermaid
-flowchart LR
+flowchart TB
   A["Pagina dell'app"] -- "lasciapassare segreto,<br>nuovo a ogni avvio" --> B["Ponte<br>nell'app"]
   B == "AES-256-GCM<br>cavo o Wi-Fi" ==> C["Tunnel<br>sul PC"]
   C -- "solo dentro il PC<br>127.0.0.1" --> D["Pulsantiera"]
