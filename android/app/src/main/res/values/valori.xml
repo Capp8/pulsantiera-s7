@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nome">Pulsantiera</string>
+    <string name="attesa">In attesa del PC…\n\nTocca lo schermo per il menu</string>
+    <string name="accendi">Accendi il PC</string>
+    <string name="accensione">Segnale inviato.\n\nSe il PC lo permette, si accende fra poco</string>
+    <string name="senza_rete">Il telefono non è collegato alla rete di casa</string>
+    <color name="sfondo">#0B1120</color>
+    <color name="piano">#1B2336</color>
+    <color name="bordo">#36415A</color>
+    <color name="tenue">#A3B0C4</color>
+    <style name="Tema" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/sfondo</item>
+        <item name="android:colorPrimaryDark">@color/sfondo</item>
+        <item name="android:colorAccent">#4C8DFF</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>

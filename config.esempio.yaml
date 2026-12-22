@@ -1,0 +1,139 @@
+# Pagine e tasti della pulsantiera. Al primo avvio questo file viene copiato in config.yaml:
+# modifica quello (o i tasti direttamente dal telefono), non questo.
+# Basta salvarlo: la pulsantiera si aggiorna da sola.
+# Se c'è un errore restano i tasti di prima e il motivo compare nel programma sul PC.
+#
+# Una pagina è di tipo "tasti" (al massimo 24), "trackpad", "tastiera", "schede" (di Chrome),
+# "volumi", "temperature", "claude" o "impostazioni" (del telefono). Può avere anche lei un'icona.
+# Ogni tasto ha:
+#   id     unico in tutto il file, solo lettere, numeri, - e _
+#   nome   il testo sul tasto
+#   icona  facoltativa. Senza, un programma o un sito mostra il suo logo. Ci sono:
+#          telecamera, microfono, audio, play, annulla, taglia, copia, incolla, cattura, blocca,
+#          terminale, test, controllo, pacchetto, internet, attivita, avvia, cpu, gpu, disco,
+#          telefono, griglia, casa, strumenti, mouse, tastiera, schede, ram, indicatori,
+#          impostazioni, spegni, riavvia, sospendi, schermo, cartella, precedente, successivo,
+#          volume_giu, volume_su, ripeti, salva, cerca, stampa, note, cuore, stella, video,
+#          musica, foto, finestra, chiudi, posta, calendario, chat, codice, gioco, lavoro.
+# e una sola di queste azioni:
+#   programma: "C:/.../app.exe"  con processo: "app.exe" porta davanti la finestra già aperta
+#   scorciatoia: "win+shift+s"
+#   interruttore: telecamera, microfono o audio
+#   sistema: spegni, riavvia, sospendi (chiedono conferma) o schermo (spegne il monitor)
+#   sito: "https://www.raiplay.it/"  si apre in Chrome, o torna alla scheda se è già aperta
+#   comando: "npm test"          con cartella: e timeout: (secondi) facoltativi
+#   tasti: [...]                 è una cartella: dentro ha altri tasti
+# Con mostra_esito: true il tasto resta verde quando riesce. Gli errori si vedono sempre.
+
+# true: quando stacchi il cavo il telefono resta collegato via Wi-Fi, se è sulla stessa rete del
+# PC. Tutto viaggia cifrato. La prima volta serve il cavo, per scambiare la chiave.
+wifi: false
+
+pagine:
+  principale:
+    nome: Principale
+    icona: casa
+    tasti:
+      - id: microfono
+        nome: Microfono
+        interruttore: microfono
+      - id: audio
+        nome: Audio
+        interruttore: audio
+      - id: telecamera
+        nome: Telecamera
+        interruttore: telecamera
+      - id: play
+        nome: Play / Pausa
+        icona: play
+        scorciatoia: play
+      - id: chrome
+        nome: Chrome
+        programma: "C:/Program Files/Google/Chrome/Application/chrome.exe"
+        processo: chrome.exe
+      - id: esplora
+        nome: Esplora risorse
+        programma: explorer.exe
+        processo: explorer.exe
+      - id: raiplay
+        nome: RaiPlay
+        sito: https://www.raiplay.it/
+
+  mouse:
+    nome: Mouse
+    tipo: trackpad
+
+  tastiera:
+    nome: Tastiera
+    tipo: tastiera
+
+  chrome_schede:
+    nome: Schede di Chrome
+    tipo: schede
+
+  strumenti:
+    nome: Strumenti
+    icona: strumenti
+    tasti:
+      - id: cmd
+        nome: CMD
+        icona: terminale
+        programma: cmd.exe
+      - id: cattura
+        nome: Cattura
+        icona: cattura
+        scorciatoia: win+shift+s
+      - id: blocca
+        nome: Blocca PC
+        icona: blocca
+        # Windows non accetta win+l simulato da un programma.
+        comando: rundll32.exe user32.dll,LockWorkStation
+      - id: annulla
+        nome: Annulla
+        icona: annulla
+        scorciatoia: ctrl+z
+      - id: taglia
+        nome: Taglia
+        icona: taglia
+        scorciatoia: ctrl+x
+      - id: copia
+        nome: Copia
+        icona: copia
+        scorciatoia: ctrl+c
+      - id: incolla
+        nome: Incolla
+        icona: incolla
+        scorciatoia: ctrl+v
+
+  volumi:
+    nome: Volumi
+    tipo: volumi
+
+  temperature:
+    nome: Monitor
+    tipo: temperature   # temperature, carichi, memoria e watt
+
+  sistema:
+    nome: Sistema
+    icona: spegni
+    tasti:
+      - id: attivita
+        nome: Gestione attività
+        icona: attivita
+        scorciatoia: ctrl+shift+esc
+      - id: schermo
+        nome: Spegni monitor
+        sistema: schermo
+      - id: sospendi
+        nome: Sospendi
+        sistema: sospendi
+      - id: riavvia
+        nome: Riavvia
+        sistema: riavvia
+      - id: spegni
+        nome: Spegni PC
+        sistema: spegni
+
+  impostazioni:
+    nome: Impostazioni
+    tipo: impostazioni

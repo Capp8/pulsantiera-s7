@@ -1,0 +1,600 @@
+"""Serve la pagina, riceve i tocchi, esegue le azioni e rimanda lo stato."""
+
+import asyncio
+import json
+import logging
+import secrets
+import shutil
+import socket
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import uvicorn
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import HTMLResponse, JSONResponse, Response
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from . import (
+    audio,
+    carichi,
+    claude,
+    interruttori,
+    loghi,
+    modifiche,
+    programmi,
+    schede,
+    sistema,
+    siti,
+    temperature,
+    vassoio,
+    windows,
+)
+from .azioni import Tasto, esegui
+from .configurazione import Config, ErroreConfig, carica
+from .telecomando import Telecomando
+from .telefono import Telefono
+from .tunnel import Tunnel
+
+HOST = "127.0.0.1"
+PORTA = 8765
+ORIGINE = f"http://{HOST}:{PORTA}"
+CARTELLA = Path(__file__).parent / "pagina"
+FILE_PAGINA = {
+    "stile.css": "text/css",
+    "icone.js": "text/javascript",
+    "base.js": "text/javascript",
+    "telecomando.js": "text/javascript",
+    "impostazioni.js": "text/javascript",
+    "modifica.js": "text/javascript",
+    "claude.js": "text/javascript",
+    "pagina.js": "text/javascript",
+}
+# La pagina usa solo i suoi file. Nessun sito può incorniciarla e rubare i clic.
+POLITICA = (
+    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    f"img-src 'self' data:; connect-src 'self' ws://{HOST}:{PORTA}; "
+    "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+)
+FILE_CONFIG = Path(__file__).parent.parent / "config.yaml"
+
+log = logging.getLogger("uvicorn.error")
+
+# Nuovo a ogni avvio. Un altro sito non può leggerlo, perché non può leggere la pagina.
+TOKEN = secrets.token_urlsafe(32)
+
+config = Config(())
+stati: dict[str, dict] = {}
+telefono = Telefono()
+tunnel = Tunnel(HOST, PORTA)
+assistente = claude.Claude(FILE_CONFIG.with_name("claude.json"))
+# Ultimi valori mandati alle pagine che mostrano dati del PC.
+letture: dict[str, list] = {"volumi": [], "temperature": [], "carichi": [], "schede": []}
+info: dict = {}  # barra in alto: collegamento, batteria del telefono, temperatura CPU
+guardano_schede: set[WebSocket] = set()  # chi ha davanti quella pagina
+conto: asyncio.Task | None = None  # spegnimento in arrivo, ancora annullabile
+SECONDI_CONTO = 5
+catalogo: dict[str, dict] = {}  # programmi installati, dall'ultima richiesta del telefono
+vista = 0  # versione di config.yaml già caricata
+blocco_config = asyncio.Lock()
+collegati: set[WebSocket] = set()
+in_corso: set[asyncio.Task] = set()
+
+
+def usa(nuova: Config) -> None:
+    """Passa a una nuova configurazione, conservando lo stato dei tasti rimasti."""
+    global config, stati
+    config = nuova
+    telefono.wifi = nuova.wifi
+    stati = {id_: stati.get(id_, {"stato": "fermo", "dettaglio": ""}) for id_, t in nuova.tasti.items() if t.tasti is None}
+
+
+def _modificata() -> int:
+    try:
+        return FILE_CONFIG.stat().st_mtime_ns
+    except OSError:  # alcuni editor cancellano e riscrivono il file
+        return 0
+
+
+async def segui_config() -> None:
+    global vista
+    while True:
+        await asyncio.sleep(1)
+        attuale = _modificata()
+        if attuale in (vista, 0):
+            continue
+        vista = attuale
+        try:
+            usa(carica(FILE_CONFIG))
+        except ErroreConfig as errore:
+            log.error("config.yaml non valido, restano i tasti di prima: %s", errore)
+            continue
+        log.info("config.yaml ricaricato")
+        await invia_a_tutti(await asyncio.to_thread(messaggio_pagine))
+        in_disparte(prendi_loghi())
+
+
+async def prendi_loghi() -> None:
+    """Scarica i loghi dei siti che mancano e li manda appena arrivano."""
+    for tasto in list(config.tasti.values()):
+        if tasto.sito and not tasto.icona and not siti.logo(tasto.sito):
+            logo = await asyncio.to_thread(siti.scarica_logo, tasto.sito)
+            if logo:
+                await invia_a_tutti({"tipo": "logo", "id": tasto.id, "logo": logo})
+
+
+async def ripeti(secondi: float, funzione) -> None:
+    """Ripete una lettura finché c'è almeno una pulsantiera aperta."""
+    while True:
+        if collegati:
+            try:
+                await funzione()
+            except Exception as errore:  # un sensore rotto non deve fermare gli altri
+                log.warning("%s: %s", funzione.__name__, errore)
+        await asyncio.sleep(secondi)
+
+
+async def aggiorna_interruttori() -> None:
+    for tasto in list(config.tasti.values()):
+        if tasto.interruttore and stati[tasto.id]["stato"] != "in_corso":
+            acceso = await asyncio.to_thread(interruttori.acceso, tasto.interruttore)
+            nuovo = {True: "acceso", False: "spento", None: "fermo"}[acceso]
+            if stati.get(tasto.id, {}).get("stato") not in (nuovo, "in_corso"):
+                await cambia_stato(tasto.id, nuovo)
+
+
+def ha_pagina(tipo: str) -> bool:
+    return any(p.tipo == tipo for p in config.pagine)
+
+
+async def aggiorna_volumi() -> None:
+    if ha_pagina("volumi"):
+        await manda_lettura("volumi", await asyncio.to_thread(audio.leggi_volumi))
+
+
+async def aggiorna_temperature() -> None:
+    if ha_pagina("temperature"):
+        righe = await asyncio.to_thread(temperature.leggi)
+        if telefono.batteria:
+            gradi, livello = telefono.batteria
+            righe.append(
+                temperature.scheda("S7", "telefono", gradi, f"batteria al {livello}%", 40, 45)
+            )
+        await manda_lettura("temperature", righe)
+        await manda_lettura("carichi", await asyncio.to_thread(carichi.leggi))
+
+
+async def aggiorna_schede() -> None:
+    # Solo mentre la si guarda: interrogare Chrome di continuo sarebbe lavoro sprecato.
+    if guardano_schede:
+        await manda_lettura("schede", await asyncio.to_thread(schede.leggi))
+
+
+async def aggiorna_info() -> None:
+    global info
+    batteria = telefono.batteria[1] if telefono.batteria else None
+    cpu = next((r["gradi"] for r in letture["temperature"] if r["icona"] == "cpu"), None)
+    nuova = {"via": telefono.via, "batteria": batteria, "cpu": cpu}
+    if nuova != info:
+        info = nuova
+        await invia_a_tutti({"tipo": "info", **info})
+
+
+async def manda_lettura(tipo: str, righe: list) -> None:
+    if righe != letture[tipo]:
+        letture[tipo] = righe
+        await invia_a_tutti({"tipo": tipo, "righe": righe})
+
+
+@asynccontextmanager
+async def ciclo_di_vita(_: FastAPI):
+    global vista
+    vista = _modificata()
+    usa(carica(FILE_CONFIG))
+    ciclo = asyncio.get_running_loop()
+    telefono.quando_cambia(
+        lambda indirizzo: ciclo.call_soon_threadsafe(tunnel.usa, indirizzo, telefono.chiave)
+    )
+    telefono.start()
+    lavori = [
+        asyncio.create_task(segui_config()),
+        asyncio.create_task(ripeti(1, aggiorna_interruttori)),
+        asyncio.create_task(ripeti(1, aggiorna_volumi)),
+        asyncio.create_task(ripeti(2, aggiorna_temperature)),
+        asyncio.create_task(ripeti(2, aggiorna_info)),
+        asyncio.create_task(ripeti(1.5, aggiorna_schede)),
+    ]
+    in_disparte(prendi_loghi())
+    yield
+    for lavoro in lavori:
+        lavoro.cancel()
+    tunnel.usa(None)
+    telefono.ferma()
+
+
+app = FastAPI(lifespan=ciclo_di_vita, docs_url=None, redoc_url=None, openapi_url=None)
+# Blocca il DNS rebinding: un dominio esterno che punta a 127.0.0.1 ha un altro Host.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=[HOST])
+
+
+@app.get("/")
+def pagina() -> HTMLResponse:
+    html = (CARTELLA / "index.html").read_text(encoding="utf-8").replace("__TOKEN__", TOKEN)
+    return HTMLResponse(
+        html,
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Security-Policy": POLITICA,
+        },
+    )
+
+
+@app.get("/pagina/{nome}")
+def file_pagina(nome: str) -> Response:
+    if nome not in FILE_PAGINA:
+        return Response(status_code=404)
+    return Response(
+        (CARTELLA / nome).read_bytes(),
+        media_type=FILE_PAGINA[nome],
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/logo/{chiave}")
+def logo(chiave: str) -> Response:
+    dati = loghi.png(chiave)
+    if dati is None:
+        return Response(status_code=404)
+    return Response(dati, media_type="image/png", headers={"Cache-Control": "max-age=86400"})
+
+
+@app.get("/vivo")
+def vivo() -> Response:
+    return Response(status_code=204)
+
+
+@app.post("/claude")
+async def da_claude(richiesta: Request) -> Response:
+    """Chiamato dagli hook di Claude Code, che conoscono la chiave di claude.json."""
+    chiave = richiesta.headers.get(claude.INTESTAZIONE, "")
+    if not secrets.compare_digest(chiave.encode(), assistente.chiave.encode()):
+        return Response(status_code=403)
+    try:
+        evento = await richiesta.json()
+    except ValueError:
+        return Response(status_code=400)
+    if not isinstance(evento, dict):
+        return Response(status_code=400)
+
+    async def avvisa() -> None:
+        await invia_a_tutti(assistente.stato())
+
+    async def c_e_ancora() -> bool:
+        # Senza telefoni, o se Claude ha smesso di aspettare, la domanda torna sul PC.
+        return bool(collegati) and ha_pagina("claude") and not await richiesta.is_disconnected()
+
+    return JSONResponse(await assistente.ricevi(evento, avvisa, c_e_ancora))
+
+
+async def usa_claude(messaggio: dict) -> None:
+    match messaggio["claude"]:
+        case "apri":
+            await asyncio.to_thread(claude.apri)
+        case "attesa":
+            assistente.scegli_attesa(messaggio.get("secondi"))
+            await invia_a_tutti(assistente.stato())
+        case "rispondi":
+            assistente.rispondi(messaggio.get("id"), messaggio.get("risposte"))
+
+
+def aspetto(tasto: Tasto) -> dict:
+    # Al telefono vanno solo id, nome, icona e stato: mai comandi o percorsi.
+    logo = None
+    if not tasto.icona and tasto.programma:
+        logo = loghi.logo(tasto.programma)
+    elif not tasto.icona and tasto.sito:
+        logo = siti.logo(tasto.sito)
+    if tasto.tasti is not None:
+        dentro = [aspetto(t) for t in tasto.tasti]
+        return {"id": tasto.id, "nome": tasto.nome, "icona": tasto.icona, "tasti": dentro}
+    return {
+        "id": tasto.id,
+        "nome": tasto.nome,
+        "logo": logo,
+        "icona": tasto.icona or (None if logo else "internet" if tasto.sito else "avvia"),
+        "programma": bool(tasto.programma),
+        "sito": bool(tasto.sito),  # come un programma, può mostrare il suo logo
+        "domanda": sistema.domanda(tasto.sistema),
+        "nota": sistema.nota(tasto.sistema),
+        **stati[tasto.id],
+    }
+
+
+def messaggio_pagine() -> dict:
+    return {
+        "tipo": "pagine",
+        "carichi": letture["carichi"],
+        "claude": assistente.stato(),
+        "info": info,
+        "mac": sistema.indirizzo_mac(telefono.ip()),
+        "pagine": [
+            {
+                "id": p.id,
+                "icona": p.icona,
+                "nome": p.nome,
+                "tipo": p.tipo,
+                "tasti": [aspetto(t) for t in p.tasti],
+                "righe": letture.get(p.tipo, []),
+            }
+            for p in config.pagine
+        ],
+    }
+
+
+async def invia_a_tutti(messaggio: dict) -> None:
+    for ws in list(collegati):
+        try:
+            await ws.send_json(messaggio)
+        except (RuntimeError, WebSocketDisconnect):
+            collegati.discard(ws)
+
+
+async def cambia_stato(id_: str, stato: str, dettaglio: str = "") -> None:
+    if id_ not in stati:  # tolto da config.yaml mentre lavorava
+        return
+    stati[id_] = {"stato": stato, "dettaglio": dettaglio}
+    await invia_a_tutti({"tipo": "stato", "id": id_, **stati[id_]})
+
+
+async def premi(tasto: Tasto) -> None:
+    await cambia_stato(tasto.id, "in_corso")
+    try:
+        riuscito, dettaglio = await asyncio.to_thread(esegui, tasto)
+    except Exception as errore:  # un tasto rotto non deve restare "in corso"
+        riuscito, dettaglio = False, str(errore)
+    if riuscito and tasto.interruttore:
+        await cambia_stato(tasto.id, "fermo")
+        await aggiorna_interruttori()
+    elif riuscito and not tasto.mostra_esito:
+        await cambia_stato(tasto.id, "fermo")
+    else:
+        await cambia_stato(tasto.id, "ok" if riuscito else "errore", dettaglio)
+
+
+async def fra_poco(tasto: Tasto) -> None:
+    """Spegnimento e simili: cinque secondi per ripensarci, poi parte."""
+    global conto
+    try:
+        for secondi in range(SECONDI_CONTO, 0, -1):
+            await invia_a_tutti({"tipo": "conto", "nome": tasto.nome, "secondi": secondi})
+            await asyncio.sleep(1)
+    finally:
+        conto = None
+        await invia_a_tutti({"tipo": "conto", "nome": tasto.nome, "secondi": 0})
+    log.info("dal telefono: %s", tasto.nome)
+    await premi(tasto)
+
+
+async def usa_schede(messaggio: dict) -> None:
+    """Apre o chiude una scheda di Chrome, o preme un comando del browser."""
+    id_, comando = messaggio.get("scheda"), messaggio.get("browser")
+    try:
+        if isinstance(comando, str) and comando in schede.COMANDI:
+            await asyncio.to_thread(schede.comanda, comando)
+        elif isinstance(id_, str):
+            azione = schede.chiudi if messaggio.get("chiudi") is True else schede.apri
+            await asyncio.to_thread(azione, id_)
+        await asyncio.sleep(0.25)  # il tempo che Chrome aggiorni la barra
+        await aggiorna_schede()
+    except Exception as errore:  # scheda chiusa nel frattempo
+        log.warning("schede: %s", errore)
+
+
+async def manda_catalogo(ws: WebSocket) -> None:
+    """Ciò da cui il telefono può creare un tasto."""
+    global catalogo
+    try:
+        catalogo = await asyncio.to_thread(programmi.elenco)
+    except Exception as errore:
+        log.warning("programmi: %s", errore)
+    await ws.send_json(
+        {
+            "tipo": "catalogo",
+            "programmi": programmi.per_il_telefono(catalogo),
+            "pronte": [
+                {
+                    "id": id_,
+                    "nome": p["nome"],
+                    "icona": p.get("icona") or p.get("interruttore") or p.get("sistema"),
+                }
+                for id_, p in modifiche.PRONTE.items()
+            ],
+        }
+    )
+
+
+async def manda_scheda(ws: WebSocket) -> None:
+    """La scheda di Chrome che si sta guardando sul PC, quando il telefono vuole farne un tasto."""
+    try:
+        scheda = await asyncio.to_thread(schede.davanti)
+    except Exception as errore:
+        log.warning("schede: %s", errore)
+        scheda = None
+    if scheda:
+        await ws.send_json({"tipo": "scheda_davanti", **scheda})
+    else:
+        await ws.send_json({"tipo": "avviso", "testo": "In Chrome non c'è un sito aperto davanti"})
+
+
+async def modifica(ws: WebSocket, richiesta: dict) -> None:
+    global vista
+    async with blocco_config:
+        try:
+            nuova = await asyncio.to_thread(modifiche.applica, FILE_CONFIG, richiesta, catalogo)
+        except (ErroreConfig, OSError) as errore:
+            await ws.send_json({"tipo": "avviso", "testo": str(errore)})
+            await ws.send_json(await asyncio.to_thread(messaggio_pagine))
+            return
+        vista = _modificata()
+        usa(nuova)
+    await invia_a_tutti(await asyncio.to_thread(messaggio_pagine))
+    in_disparte(prendi_loghi())
+    await aggiorna_interruttori()
+
+
+def segna_batteria(dati) -> None:
+    """Temperatura e carica del telefono, lette dall'app."""
+    gradi, livello = (dati.get("gradi"), dati.get("livello")) if isinstance(dati, dict) else (None, None)
+    if type(gradi) in (int, float) and -40 <= gradi <= 120 and type(livello) is int and 0 <= livello <= 100:
+        telefono.batteria = (float(gradi), livello)
+
+
+def in_disparte(lavoro) -> asyncio.Task:
+    """Avvia un lavoro lungo senza fermare la lettura dei messaggi."""
+    attivita = asyncio.create_task(lavoro)
+    in_corso.add(attivita)
+    attivita.add_done_callback(in_corso.discard)
+    return attivita
+
+
+async def regola(messaggio: dict) -> None:
+    """Volume o muto di una riga della pagina volumi. Gli id sconosciuti non fanno nulla."""
+    id_, livello = messaggio["volume"], messaggio.get("livello")
+    try:
+        if type(livello) is int and 0 <= livello <= 100:
+            await asyncio.to_thread(audio.imposta_volume, id_, livello)
+        elif messaggio.get("muto") is True:
+            await asyncio.to_thread(audio.cambia_muto, id_)
+            await aggiorna_volumi()
+    except Exception as errore:  # programma chiuso nel frattempo
+        log.warning("volume: %s", errore)
+
+
+async def aggiorna_schede_subito() -> None:
+    try:
+        await aggiorna_schede()
+    except Exception as errore:
+        log.warning("schede: %s", errore)
+
+
+async def telecomanda(ws: WebSocket, telecomando: Telecomando, messaggio: dict) -> None:
+    # Senza thread: SendInput dura microsecondi e l'ordine dei movimenti va rispettato.
+    try:
+        avviso = telecomando.gestisci(messaggio)
+    except OSError as errore:
+        avviso = str(errore)
+    if avviso:
+        await ws.send_json({"tipo": "avviso", "testo": avviso})
+
+
+@app.websocket("/ws")
+async def canale(ws: WebSocket) -> None:
+    global conto
+    # Il token viaggia come sottoprotocollo e non nell'indirizzo, che finisce nei log.
+    protocolli = ws.scope.get("subprotocols") or []
+    token = protocolli[1] if len(protocolli) == 2 else ""
+    if ws.headers.get("origin") != ORIGINE or not secrets.compare_digest(
+        token.encode(), TOKEN.encode()
+    ):
+        await ws.close(code=1008)
+        return
+
+    await ws.accept(subprotocol="pulsantiera")
+    await ws.send_json(messaggio_pagine())
+    collegati.add(ws)
+    telecomando = Telecomando()
+    try:
+        while True:
+            try:
+                messaggio = json.loads(await ws.receive_text())
+            except ValueError:
+                continue
+            if not isinstance(messaggio, dict):
+                continue
+            if isinstance(messaggio.get("volume"), str):
+                await regola(messaggio)
+                continue
+            if messaggio.keys() & {"mouse", "tasto", "testo"}:
+                # Solo se config.yaml ha una pagina che li usa.
+                if ha_pagina("trackpad") or ha_pagina("tastiera"):
+                    await telecomanda(ws, telecomando, messaggio)
+                continue
+            if "vedo" in messaggio:
+                (guardano_schede.add if messaggio["vedo"] == "schede" else guardano_schede.discard)(ws)
+                in_disparte(aggiorna_schede_subito())
+                continue
+            if messaggio.keys() & {"scheda", "browser"}:
+                if ha_pagina("schede"):
+                    in_disparte(usa_schede(messaggio))
+                continue
+            if "batteria" in messaggio:
+                segna_batteria(messaggio["batteria"])
+                continue
+            if "claude" in messaggio:
+                in_disparte(usa_claude(messaggio))
+                continue
+            if messaggio.get("chiedi") == "catalogo":
+                in_disparte(manda_catalogo(ws))
+                continue
+            if messaggio.get("chiedi") == "scheda":
+                in_disparte(manda_scheda(ws))
+                continue
+            if isinstance(messaggio.get("modifica"), dict):
+                in_disparte(modifica(ws, messaggio["modifica"]))
+                continue
+            if messaggio.get("annulla") is True:
+                if conto:
+                    conto.cancel()
+                continue
+            # Per i tasti si accetta solo un ID conosciuto, tutto il resto si ignora.
+            id_ = messaggio.get("premuto")
+            if not isinstance(id_, str) or id_ not in stati:
+                continue
+            if stati[id_]["stato"] == "in_corso":
+                continue
+            if sistema.domanda(config.tasti[id_].sistema):
+                # Un tocco per sbaglio non spegne il PC: serve anche il sì alla domanda.
+                if messaggio.get("confermato") is True and conto is None:
+                    conto = in_disparte(fra_poco(config.tasti[id_]))
+                continue
+            stati[id_] = {"stato": "in_corso", "dettaglio": ""}
+            in_disparte(premi(config.tasti[id_]))
+    except WebSocketDisconnect:
+        pass
+    finally:
+        collegati.discard(ws)
+        guardano_schede.discard(ws)
+        if not collegati:
+            telefono.batteria = None
+        telecomando.rilascia()
+
+
+def avvia() -> None:
+    if windows.privilegio_basso():
+        log.warning(
+            "privilegio basso: scorciatoie e finestre non funzioneranno. "
+            "Avvia con: uv run --isolated python -m pulsantiera"
+        )
+    if not FILE_CONFIG.exists():  # primo avvio
+        shutil.copyfile(FILE_CONFIG.with_name("config.esempio.yaml"), FILE_CONFIG)
+    try:
+        carica(FILE_CONFIG)
+    except ErroreConfig as errore:
+        raise SystemExit(f"config.yaml non valido: {errore}") from None
+    with socket.socket() as prova:
+        if prova.connect_ex((HOST, PORTA)) == 0:
+            raise SystemExit(f"la porta {PORTA} è occupata: la pulsantiera è già avviata?")
+
+    servizio = uvicorn.Server(
+        uvicorn.Config(
+            app, host=HOST, port=PORTA, access_log=False, timeout_graceful_shutdown=2
+        )
+    )
+
+    def esci() -> None:
+        servizio.should_exit = True
+
+    icona = vassoio.mostra(ORIGINE, str(FILE_CONFIG), esci)
+    try:
+        servizio.run()
+    finally:
+        icona.stop()

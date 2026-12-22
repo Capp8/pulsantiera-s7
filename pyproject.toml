@@ -1,0 +1,25 @@
+[project]
+name = "pulsantiera-s7"
+version = "0.1.0"
+description = "Galaxy S7 come pulsantiera touch per il PC"
+requires-python = ">=3.12"
+dependencies = [
+    "cryptography>=51.0.1",
+    "fastapi",
+    "pillow>=13.0.0",
+    "pycaw>=20260927",
+    "pystray>=0.19.5",
+    "pyyaml>=6.0.5",
+    "ruamel-yaml>=0.19.1",
+    "uvicorn[standard]",
+]
+
+[dependency-groups]
+dev = ["pytest", "httpx"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["test"]

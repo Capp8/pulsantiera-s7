@@ -1,0 +1,780 @@
+/* Pagine, tasti, cartelle, schede, volumi, indicatori e collegamento con il PC. */
+'use strict';
+
+const TOKEN = document.querySelector('meta[name="token"]').content;
+const TESTI = { fermo: '', in_corso: 'in corso…', ok: 'riuscito', errore: 'errore', acceso: '', spento: '' };
+const SPIE = { acceso: 'ON', spento: 'OFF' };
+const pagine = trova('pagine');
+const barra = trova('barra');
+
+/* Ciò che il PC ha mandato e ciò che si sta guardando. */
+const vista = {
+  pagine: [], tasti: {}, info: {}, attuale: 0, cartella: null, daBordo: false, novita: -1
+};
+
+/* --- Tasti e cartelle --- */
+
+function disegnoTasto(t) {
+  if (t.tasti && t.tasti.length) {
+    const mini = crea('span', 'icona mini');
+    t.tasti.slice(0, 4).forEach((d) => mini.appendChild(d.logo ? creaLogo(d.logo) : creaIcona(d.icona)));
+    return mini;
+  }
+  return t.logo ? creaLogo(t.logo) : creaIcona(t.icona);
+}
+
+function creaTasto(t) {
+  const tasto = crea('button', 'tasto');
+  tasto.dataset.id = t.id;
+  tasto.appendChild(disegnoTasto(t));
+  const scritte = crea('span', 'scritte');
+  scritte.appendChild(crea('span', 'nome', t.nome));
+  scritte.appendChild(crea('span', 'dettaglio'));
+  tasto.appendChild(scritte);
+  tasto.appendChild(crea('span', 'spia'));
+  const togli = crea('span', 'togli');
+  togli.appendChild(creaSegno('chiudi'));
+  togli.setAttribute('role', 'button');
+  togli.setAttribute('aria-label', 'Elimina ' + t.nome);
+  togli.addEventListener('pointerdown', (e) => e.stopPropagation()); // non è una presa
+  togli.addEventListener('click', (e) => { e.stopPropagation(); vibra(); chiediElimina(t); });
+  tasto.appendChild(togli);
+  mostra(tasto, t);
+
+  let lungo = null, x = 0, y = 0;
+  const ferma = () => { clearTimeout(lungo); lungo = null; };
+  tasto.addEventListener('pointerdown', (e) => {
+    if (modifica.attiva) { inizia(tasto, e); return; }
+    x = e.clientX;
+    y = e.clientY;
+    tasto.dataset.tenuto = '';
+    lungo = setTimeout(() => { tasto.dataset.tenuto = 'si'; apriModifica(); }, 600);
+  });
+  tasto.addEventListener('pointermove', (e) => {
+    if (lungo && Math.hypot(e.clientX - x, e.clientY - y) > 10) ferma();
+  });
+  tasto.addEventListener('pointerup', ferma);
+  tasto.addEventListener('pointercancel', ferma);
+  tasto.addEventListener('click', () => {
+    if (modifica.attiva) { toccaInModifica(tasto); return; }
+    if (tasto.dataset.tenuto) return;
+    vibra();
+    premi(t);
+  });
+  return tasto;
+}
+
+function premi(t) {
+  if (t.tasti) apriCartella(t.id);
+  else if (t.domanda) {
+    chiedi(t.domanda, t.nota, t.nome,
+      () => manda({ premuto: t.id, confermato: true }));
+  } else manda({ premuto: t.id });
+}
+
+function mostra(tasto, t) {
+  const copia = tasto.classList.contains('capofila') ? ' copia capofila' : tasto.classList.contains('copia') ? ' copia' : '';
+  tasto.className = 'tasto ' + (t.tasti ? 'raccoglie' : t.stato) + copia;
+  tasto.querySelector('.spia').textContent = (!t.tasti && SPIE[t.stato]) || '';
+  tasto.querySelector('.dettaglio').textContent = t.tasti
+    ? t.tasti.length + (t.tasti.length === 1 ? ' pulsante' : ' pulsanti')
+    : [TESTI[t.stato], t.dettaglio].filter(Boolean).join(' · ');
+}
+
+function riempiGriglia(elemento, tasti) {
+  tasti.forEach((t) => elemento.appendChild(creaTasto(t)));
+  const nuovo = bottone('aggiungi', 'Aggiungi', () => { vibra(); foglioNuovo(); }, 'piu');
+  elemento.appendChild(nuovo);
+  elemento.elenco = tasti;
+  preparaLista(elemento);
+}
+
+/* --- Scorrimento della lista --- */
+
+const SCHERMATA = 8; // tasti visibili insieme, sia in verticale sia in orizzontale
+
+/* Distanza in pixel fra due tasti della lista, contati dall'inizio. */
+function distanza(g, tasto) {
+  return tasto ? tasto.offsetTop - g.querySelector('.tasto').offsetTop : 0;
+}
+
+/* "Infinita": la lista è ripetuta una seconda volta e, arrivati in fondo alla prima, si riparte
+   da capo senza che si veda. Serve che riempia lo schermo, o lo stesso tasto comparirebbe due
+   volte. Con "infinita" e "a schermate" il gesto è guidato da qui sotto, non dal browser;
+   durante la modifica la lista è una sola e scorre normalmente. */
+function preparaLista(g) {
+  cancelAnimationFrame(inerzia);
+  corre = false;
+  g.querySelectorAll('.copia').forEach((c) => c.remove());
+  const lunga = modifica.attiva ? 0 : g.elenco.length;
+  const infinita = opzioni.lista === 'infinita' && lunga >= SCHERMATA;
+  g.classList.toggle('infinita', infinita);
+  g.classList.toggle('guidata', infinita || (opzioni.lista === 'schermate' && lunga > SCHERMATA));
+  if (!infinita) return;
+  g.elenco.forEach((t, i) => {
+    const copia = creaTasto(t);
+    copia.classList.add('copia');
+    if (!i) copia.classList.add('capofila');
+    g.appendChild(copia);
+  });
+}
+
+function portaLista(g, y) {
+  const giro = distanza(g, g.querySelector('.capofila'));
+  g.scrollTop = giro ? ((y % giro) + giro) % giro : y;
+}
+
+/* Lasciata la lista infinita, prosegue e rallenta da sola. spinta in pixel al millisecondo. */
+let inerzia = 0;
+let corre = false;
+function lancia(g, spinta) {
+  let y = g.scrollTop;
+  let v = spinta;
+  let prima = performance.now();
+  const avanti = (ora) => {
+    const dt = Math.min(Math.max(ora - prima, 0), 50);
+    prima = ora;
+    v *= Math.exp(-dt / 325);
+    y += v * dt;
+    portaLista(g, y);
+    corre = Math.abs(v) > 0.03;
+    if (corre) inerzia = requestAnimationFrame(avanti);
+  };
+  corre = true;
+  inerzia = requestAnimationFrame(avanti);
+}
+
+function preparaListe() {
+  document.querySelectorAll('.griglia').forEach(preparaLista);
+}
+window.addEventListener('resize', preparaListe);
+
+/* La griglia che si sta guardando: la cartella aperta o la pagina, null se non ha tasti. */
+function griglia() {
+  if (vista.cartella) return trova('cartella').querySelector('.griglia');
+  const pagina = pagine.children[vista.attuale];
+  return pagina && pagina.classList.contains('tasti') ? pagina : null;
+}
+
+function apriCartella(id) {
+  const cartella = vista.tasti[id];
+  const zona = trova('cartella');
+  if (!cartella || !cartella.tasti) { chiudiCartella(); return; }
+  vista.cartella = id;
+  zona.textContent = '';
+  const capo = crea('div', 'capo-cartella');
+  const torna = bottone('tondo', '', chiudiCartella, 'indietro');
+  torna.id = 'torna';
+  torna.setAttribute('aria-label', 'Torna alla pagina');
+  capo.appendChild(torna);
+  capo.appendChild(crea('h2', '', cartella.nome));
+  const matita = bottone('tondo rinomina', '', () => { vibra(); foglioNome(cartella); }, 'matita');
+  matita.setAttribute('aria-label', 'Nome e icona della cartella');
+  capo.appendChild(matita);
+  const g = crea('div', 'griglia');
+  g.dataset.cartella = id;
+  riempiGriglia(g, cartella.tasti);
+  zona.appendChild(capo);
+  zona.appendChild(g);
+  if (!cartella.tasti.length) {
+    g.insertBefore(crea('p', 'vuota', 'Cartella vuota. Tocca Aggiungi, o trascina qui dei pulsanti dalla pagina.'), g.firstChild);
+    g.classList.add('senza-tasti');
+  }
+  zona.hidden = false;
+}
+
+function chiudiCartella() {
+  vista.cartella = null;
+  trova('cartella').hidden = true;
+  trova('cartella').textContent = '';
+}
+
+COSTRUISCI.tasti = (pagina, p) => {
+  pagina.classList.add('griglia');
+  pagina.dataset.pagina = p.id;
+  riempiGriglia(pagina, p.tasti);
+};
+
+/* --- Volumi --- */
+
+function creaVolume(r) {
+  const riga = crea('section', 'riga');
+  const zittisci = crea('button', 'zittisci');
+  const corpo = crea('div', 'corpo');
+  const testa = crea('div', 'testa');
+  const titolo = crea('span', 'titolo', r.nome);
+  const valore = crea('span', 'valore');
+  const c = crea('input');
+  const v = { riga: riga, cursore: c, valore: valore, zittisci: zittisci, fino: 0 };
+  let attesaInvio = null;
+
+  zittisci.appendChild(r.logo ? creaLogo(r.logo) : creaIcona('audio'));
+  zittisci.addEventListener('click', () => { vibra(); manda({ volume: r.id, muto: true }); });
+  titolo.appendChild(crea('span', 'dove', r.dove));
+  testa.appendChild(titolo);
+  testa.appendChild(valore);
+  c.type = 'range';
+  c.min = 0;
+  c.max = 100;
+  c.setAttribute('aria-label', 'Volume ' + r.nome);
+  c.addEventListener('input', () => {
+    // Mentre si trascina comanda il dito, non il valore che arriva dal PC.
+    v.fino = Date.now() + 1500;
+    scriviLivello(v, Number(c.value));
+    if (attesaInvio) return;
+    attesaInvio = setTimeout(() => {
+      attesaInvio = null;
+      manda({ volume: r.id, livello: Number(c.value) });
+    }, 60);
+  });
+  corpo.appendChild(testa);
+  corpo.appendChild(c);
+  riga.appendChild(zittisci);
+  riga.appendChild(corpo);
+  return v;
+}
+
+function scriviLivello(v, livello) {
+  v.cursore.value = livello;
+  v.cursore.style.setProperty('--pieno', livello + '%');
+  v.valore.textContent = v.muto ? 'muto' : livello + '%';
+}
+
+/* Ricrea le righe solo se cambia l'elenco: così un dito già appoggiato non le perde. */
+function seCambia(pagina, righe, chiave, crea1, vuota) {
+  const ordine = righe.map(chiave).join('|');
+  if (pagina.dataset.ordine !== ordine || !pagina.elementi) {
+    pagina.dataset.ordine = ordine;
+    pagina.textContent = '';
+    pagina.elementi = {};
+    righe.forEach((r) => {
+      pagina.elementi[r.id] = crea1(r);
+      pagina.appendChild(pagina.elementi[r.id].riga);
+    });
+    if (!righe.length) pagina.appendChild(crea('p', 'vuota', vuota));
+  }
+  return pagina.elementi;
+}
+
+AGGIORNA.volumi = (pagina, righe) => {
+  // Con una sola uscita audio è inutile ripeterla su ogni programma.
+  const uscite = righe.filter((r) => r.dove.indexOf('uscita') === 0).length;
+  pagina.classList.toggle('una-uscita', uscite < 2);
+  const volumi = seCambia(pagina, righe, (r) => r.id + r.nome + r.logo, creaVolume, 'Lettura dei volumi…');
+  righe.forEach((r) => {
+    const v = volumi[r.id];
+    v.muto = r.muto;
+    v.riga.className = r.muto ? 'riga muto' : 'riga';
+    v.zittisci.setAttribute('aria-label', (r.muto ? 'Riattiva ' : 'Silenzia ') + r.nome);
+    scriviLivello(v, Date.now() < v.fino ? Number(v.cursore.value) : r.livello);
+  });
+};
+
+/* --- Schede di Chrome --- */
+
+const TINTE = ['#3b6fd4', '#0f8f86', '#b4541c', '#9a3fb5', '#b83255', '#4d7c2a', '#5b54c9', '#946a12'];
+
+/* "Titolo - Sito" si divide in due righe; la lettera e il colore vengono dal sito. */
+function dividi(titolo) {
+  const parti = titolo.split(/\s[-–—|]\s/);
+  const sito = parti.length > 1 ? parti.pop() : '';
+  return { titolo: sito ? titolo.slice(0, titolo.lastIndexOf(sito)).replace(/\s[-–—|]\s$/, '') : titolo, sito: sito };
+}
+
+function creaScheda(r) {
+  const riga = crea('div', 'scheda-web');
+  const apri = crea('button', 'apri');
+  const lettera = crea('span', 'lettera');
+  const testi = crea('span', 'testi');
+  const titolo = crea('span', 'nome-voce');
+  const sito = crea('span', 'spiega');
+  testi.appendChild(titolo);
+  testi.appendChild(sito);
+  apri.appendChild(lettera);
+  apri.appendChild(testi);
+  apri.addEventListener('click', () => { vibra(); manda({ scheda: r.id }); });
+  riga.appendChild(apri);
+  if (r.id.indexOf('finestra-') !== 0) {
+    const x = bottone('tondo', '', () => { vibra(); manda({ scheda: r.id, chiudi: true }); }, 'chiudi');
+    x.setAttribute('aria-label', 'Chiudi la scheda');
+    riga.appendChild(x);
+  }
+  return { riga: riga, lettera: lettera, titolo: titolo, sito: sito };
+}
+
+COSTRUISCI.schede = (pagina) => {
+  const comandi = crea('div', 'comandi');
+  [['nuova', 'piu', 'Nuova scheda'], ['riapri', 'annulla', 'Riapri l\'ultima chiusa'], ['indietro', 'indietro', 'Pagina indietro'],
+    ['avanti', 'avanti', 'Pagina avanti'], ['ricarica', 'riavvia', 'Ricarica']].forEach(([comando, segno, nome]) => {
+    const b = bottone('', '', () => { vibra(); manda({ browser: comando }); }, segno);
+    b.setAttribute('aria-label', nome);
+    comandi.appendChild(b);
+  });
+  pagina.appendChild(comandi);
+  pagina.appendChild(crea('div', 'elenco-schede'));
+};
+
+AGGIORNA.schede = (pagina, righe) => {
+  const elenco = pagina.querySelector('.elenco-schede');
+  const finestre = new Set(righe.map((r) => r.finestra)).size;
+  const schede = seCambia(elenco, righe, (r) => r.id, creaScheda, 'Nessuna scheda aperta in Chrome');
+  righe.forEach((r) => {
+    const s = schede[r.id];
+    const d = dividi(r.titolo);
+    const chi = d.sito || d.titolo;
+    s.titolo.textContent = d.titolo;
+    s.sito.textContent = [d.sito, finestre > 1 ? 'finestra ' + r.finestra : '', r.suono ? '♪ audio' : ''].filter(Boolean).join(' · ');
+    s.lettera.textContent = (chi.match(/[\p{L}\p{N}]/u) || ['·'])[0].toUpperCase();
+    let somma1 = 0;
+    for (let i = 0; i < chi.length; i++) somma1 += chi.charCodeAt(i);
+    s.lettera.style.backgroundColor = TINTE[somma1 % TINTE.length];
+    s.riga.className = r.attiva ? 'scheda-web attiva' : 'scheda-web';
+  });
+};
+
+/* --- Indicatori e temperature --- */
+
+const storia = {};
+const PUNTI = 60;
+
+function ricorda(righe) {
+  righe.forEach((r) => {
+    const s = storia[r.id] || (storia[r.id] = []);
+    s.push(r.percento === null ? Number(r.valore) : r.percento);
+    if (s.length > PUNTI) s.shift();
+  });
+}
+
+function linea(id, percento) {
+  const s = storia[id] || [];
+  const massimo = percento === null ? Math.max(60, Math.max.apply(null, s) * 1.2) : 100;
+  const punti = s.map((v, i) => (PUNTI - s.length + i) + ',' + (30 - (v / massimo) * 28).toFixed(1));
+  if (punti.length < 2) return '';
+  return 'M' + punti.join('L');
+}
+
+function creaIndicatore(r) {
+  const riga = crea('section', 'indicatore');
+  const capo = crea('div', 'capo');
+  capo.appendChild(creaIcona(r.icona));
+  capo.appendChild(crea('span', 'nome', r.nome));
+  const valore = crea('p', 'gradi');
+  const numero = crea('span');
+  valore.appendChild(numero);
+  valore.appendChild(crea('small', '', r.unita));
+  const dettaglio = crea('p', 'spiega');
+  const grafico = crea('div', 'grafico');
+  grafico.innerHTML = '<svg viewBox="0 0 59 30" preserveAspectRatio="none" aria-hidden="true"><path class="area"/><path class="linea"/></svg>';
+  [capo, valore, dettaglio, grafico].forEach((e) => riga.appendChild(e));
+  return { riga: riga, numero: numero, dettaglio: dettaglio, linea: grafico.querySelector('.linea'), area: grafico.querySelector('.area') };
+}
+
+COSTRUISCI.temperature = (pagina) => {
+  pagina.appendChild(crea('div', 'indicatori'));
+  pagina.appendChild(crea('div', 'gradi-elenco'));
+};
+
+AGGIORNA.carichi = (pagina, righe) => {
+  const zona = pagina.querySelector('.indicatori');
+  const elementi = seCambia(zona, righe, (r) => r.id, creaIndicatore, 'Lettura dei sensori…');
+  righe.forEach((r) => {
+    const e = elementi[r.id];
+    const d = linea(r.id, r.percento);
+    e.numero.textContent = r.valore;
+    e.dettaglio.textContent = r.dettaglio;
+    e.riga.classList.toggle('alto', r.percento !== null && r.percento >= 90);
+    e.linea.setAttribute('d', d);
+    e.area.setAttribute('d', d && d + 'V30H' + d.slice(1).split(',')[0] + 'Z');
+  });
+};
+
+AGGIORNA.temperature = (pagina, righe) => {
+  const zona = pagina.querySelector('.gradi-elenco');
+  zona.textContent = '';
+  righe.forEach((r) => {
+    const s = crea('section', 'termometro ' + r.stato);
+    s.appendChild(creaIcona(r.icona));
+    const testi = crea('span', 'testi');
+    testi.appendChild(crea('span', 'nome-voce', r.nome));
+    testi.appendChild(crea('span', 'spiega', r.dettaglio));
+    s.appendChild(testi);
+    s.appendChild(crea('span', 'gradi', r.gradi === null ? 'n.d.' : r.gradi + '°'));
+    if (r.gradi !== null) {
+      const scala = crea('span', 'scala');
+      scala.style.width = Math.max(2, Math.min(100, (r.gradi - 20) / 0.8)) + '%';
+      s.appendChild(scala);
+    }
+    zona.appendChild(s);
+  });
+};
+
+function aggiorna(tipo, righe) {
+  const classe = tipo === 'carichi' ? 'temperature' : tipo;
+  pagine.querySelectorAll('.pagina.' + classe).forEach((p) => AGGIORNA[tipo](p, righe));
+}
+
+/* --- Testata --- */
+
+function dueCifre(n) { return (n < 10 ? '0' : '') + n; }
+
+function disegnaTestata() {
+  const p = vista.pagine[vista.attuale];
+  const zona = trova('info');
+  const azioni = trova('azioni-modifica');
+  trova('titolo').textContent = modifica.attiva ? 'Modifica' : p ? p.nome : '';
+  zona.hidden = modifica.attiva;
+  azioni.hidden = !modifica.attiva;
+  if (modifica.attiva) {
+    azioni.textContent = '';
+    const nuovo = bottone('tondo', '', () => { vibra(); foglioNuovo(); }, 'piu');
+    nuovo.setAttribute('aria-label', 'Aggiungi');
+    azioni.appendChild(nuovo);
+    azioni.appendChild(bottone('piccolo primario', 'Fine', () => { vibra(); chiudiModifica(); }));
+    return;
+  }
+  zona.textContent = '';
+  const i = vista.info;
+  if (i.cpu) {
+    const caldo = i.cpu >= 75 ? ' caldo' : '';
+    zona.appendChild(creaSegno('termometro'));
+    zona.lastChild.className += caldo;
+    zona.appendChild(crea('span', caldo, i.cpu + '°'));
+  }
+  if (i.via) {
+    const segno = creaSegno(i.via === 'cavo' ? 'cavo' : 'wifi');
+    segno.setAttribute('aria-label', 'Collegato via ' + i.via);
+    zona.appendChild(segno);
+  }
+  if (i.batteria !== null && i.batteria !== undefined) {
+    zona.appendChild(crea('span', i.batteria <= 15 ? 'caldo' : '', i.batteria + '%'));
+  }
+  const ora = new Date();
+  zona.appendChild(crea('b', '', ora.getHours() + ':' + dueCifre(ora.getMinutes())));
+}
+setInterval(() => { if (!modifica.attiva) disegnaTestata(); }, 10000);
+
+/* --- Pagine --- */
+
+/* La posizione si misura in pagine: 2.5 è a metà fra la terza e la quarta. Con il giro
+   infinito può uscire dall'elenco: ogni pagina si mette allora dalla parte più vicina. */
+let posizione = 0;
+
+function disponi(nuova) {
+  const quante = pagine.children.length;
+  posizione = nuova;
+  pagine.style.transform = 'translateX(' + (-100 * nuova) + '%)';
+  Array.prototype.forEach.call(pagine.children, (p, i) => {
+    const giri = opzioni.infinito ? Math.round((nuova - i) / quante) : 0;
+    const posto = giri ? 'translateX(' + (giri * quante * 100) + '%)' : '';
+    if (p.style.transform !== posto) p.style.transform = posto;
+    // Solo le pagine vicine restano disegnate: le altre peserebbero sulla memoria dell'S7.
+    p.classList.toggle('lontana', Math.abs(i + giri * quante - nuova) > 1.5);
+  });
+}
+
+function limita(p) {
+  const ultima = pagine.children.length - 1;
+  return opzioni.infinito ? p : Math.max(0, Math.min(p, ultima));
+}
+
+/* Porta la posizione dentro l'elenco: da fermi non cambia nulla di ciò che si vede. */
+function assesta() {
+  const quante = pagine.children.length;
+  pagine.classList.remove('anima');
+  if (posizione < 0 || posizione > quante - 1) disponi(((posizione % quante) + quante) % quante);
+}
+
+function segnaPagina(indice) {
+  vista.attuale = indice;
+  if (vista.novita === indice) vista.novita = -1;
+  segnaBarra();
+  const p = vista.pagine[indice];
+  sessionStorage.setItem('pagina', p.id);
+  if (modifica.attiva && p.tipo !== 'tasti') chiudiModifica();
+  disegnaTestata();
+  manda({ vedo: p.tipo });
+}
+
+/* Nella barra stanno al massimo cinque voci, con il nome: le prime quattro pagine di config.yaml
+   e "Altro" con le restanti. Durante la modifica ci sono solo le pagine con i pulsanti, così
+   se ne può trascinare uno su ognuna. */
+const VOCI = 5;
+
+function inBarra() {
+  const indici = vista.pagine.map((p, i) => i);
+  if (modifica.attiva) return indici.filter((i) => vista.pagine[i].tipo === 'tasti');
+  return indici.length > VOCI ? indici.slice(0, VOCI - 1) : indici;
+}
+
+function linguetta(nome, segno, azione) {
+  const l = bottone('linguetta', '', () => { vibra(10); azione(); }, segno);
+  l.appendChild(crea('span', 'scritta', nome.length > 11 ? nome.split(' ')[0] : nome));
+  l.setAttribute('aria-label', nome);
+  barra.appendChild(l);
+  return l;
+}
+
+function disegnaBarra() {
+  const indici = inBarra();
+  barra.textContent = '';
+  indici.forEach((i) => {
+    linguetta(vista.pagine[i].nome, vista.pagine[i].icona, () => vaiA(i, true)).dataset.indice = i;
+  });
+  if (!modifica.attiva && indici.length < vista.pagine.length) linguetta('Altro', 'altro', foglioPagine).id = 'altro';
+  segnaBarra();
+}
+
+/* Accende la voce della pagina che si guarda; il pallino segnala un avviso di Claude non visto. */
+function segnaBarra() {
+  const voci = Array.from(barra.children);
+  const voce1 = (indice) => voci.find((v) => v.dataset.indice === String(indice)) || trova('altro');
+  const qui = voce1(vista.attuale);
+  const nuova = vista.novita < 0 ? null : voce1(vista.novita);
+  voci.forEach((v) => {
+    v.classList.toggle('attiva', v === qui);
+    v.classList.toggle('novita', v === nuova);
+    v.setAttribute('aria-current', v === qui ? 'page' : 'false');
+  });
+}
+
+function foglioPagine() {
+  const barra1 = inBarra();
+  apriFoglio('Altre pagine', (corpo) => {
+    const mosaico = crea('div', 'mosaico');
+    vista.pagine.forEach((p, i) => {
+      if (barra1.indexOf(i) >= 0) return;
+      const t = crea('button', 'tessera' + (i === vista.attuale ? ' scelto' : '') + (i === vista.novita ? ' novita' : ''));
+      t.appendChild(creaIcona(p.icona));
+      t.appendChild(crea('span', 'scritta', p.nome));
+      t.addEventListener('click', () => {
+        vibra(10);
+        chiudiFoglio();
+        const ora = vista.pagine.findIndex((x) => x.id === p.id); // config.yaml può essere cambiato
+        if (ora >= 0) vaiA(ora, false);
+      });
+      mosaico.appendChild(t);
+    });
+    corpo.appendChild(mosaico);
+  });
+}
+
+/* indice può essere -1 o oltre l'ultima: con il giro infinito si prosegue dall'altra parte. */
+function vaiA(indice, anima) {
+  const quante = pagine.children.length;
+  if (!quante) return;
+  const meta = limita(indice);
+  if (vista.cartella) chiudiCartella();
+  const corta = anima && Math.abs(meta - posizione) <= 1 && meta !== posizione;
+  pagine.classList.toggle('anima', corta);
+  disponi(meta);
+  if (!corta) assesta();
+  segnaPagina(((meta % quante) + quante) % quante);
+}
+pagine.addEventListener('transitionend', (e) => { if (e.target === pagine) assesta(); });
+
+function creaPagine(m) {
+  const cartella = vista.cartella;
+  const scorrimento = pagine.children[vista.attuale] ? pagine.children[vista.attuale].scrollTop : 0;
+  vista.pagine = m.pagine;
+  vista.info = m.info || {};
+  vista.tasti = {};
+  m.pagine.forEach((p) => p.tasti.forEach((t) => {
+    vista.tasti[t.id] = t;
+    (t.tasti || []).forEach((d) => { vista.tasti[d.id] = d; });
+  }));
+  presa = null;
+  if (claude.visto === null) arrivaClaude(m.claude); // solo i dati: gli avvisi vecchi non suonano
+  pagine.textContent = '';
+  vista.novita = -1;
+  m.pagine.forEach((p, i) => {
+    const pagina = crea('section', 'pagina ' + p.tipo);
+    pagina.setAttribute('aria-label', p.nome);
+    COSTRUISCI[p.tipo] && COSTRUISCI[p.tipo](pagina, p);
+    if (AGGIORNA[p.tipo]) AGGIORNA[p.tipo](pagina, p.righe);
+    if (p.tipo === 'temperature') AGGIORNA.carichi(pagina, m.carichi);
+    pagine.appendChild(pagina);
+  });
+  disegnaBarra();
+  const salvata = m.pagine.findIndex((p) => p.id === sessionStorage.getItem('pagina'));
+  vaiA(salvata < 0 ? vista.attuale : salvata, false);
+  const unita = modifica.unito && Object.keys(vista.tasti).find((id) =>
+    (vista.tasti[id].tasti || []).some((d) => d.id === modifica.unito));
+  modifica.unito = null;
+  if (cartella || unita) apriCartella(unita || cartella);
+  else if (pagine.children[vista.attuale]) pagine.children[vista.attuale].scrollTop = scorrimento;
+  if (modifica.creato && griglia()) griglia().scrollTop = griglia().scrollHeight;
+  modifica.creato = false;
+}
+
+COSTRUISCI.volumi = () => {};
+
+/* Swipe orizzontale: una pagina per gesto, anche dalle due barre e dai bordi del trackpad.
+   Cursori, trackpad, tastiera e scorrimento verticale restano liberi. Il gesto
+   verticale è guidato da qui solo con la lista "infinita" o "a schermate" (otto tasti per volta). */
+let gesto = null;
+
+function inizioGesto(e) {
+  if (gesto && gesto.asse) return; // un secondo dito non interrompe lo swipe
+  if (corre) { // il dito ferma la lista che corre: non è un tocco sul tasto che passava
+    cancelAnimationFrame(inerzia);
+    corre = false;
+    const tasto = e.target.closest('.tasto');
+    if (tasto) tasto.dataset.tenuto = 'si';
+  }
+  const nogesti = e.target.closest('.nogesti');
+  const pad = Boolean(e.target.closest('.pad'));
+  const libero = e.touches.length === 1 && e.target.tagName !== 'INPUT' && !modifica.attiva && (!nogesti || pad);
+  const g = e.target.closest('.griglia.guidata');
+  gesto = libero ? {
+    x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, dy: 0, ora: Date.now(), asse: '',
+    da: posizione, pad: pad, lista: g, alto: g ? g.scrollTop : 0, spinta: 0, ultimo: 0, istante: 0
+  } : null;
+}
+
+function seguiGesto(e) {
+  if (!gesto || modifica.attiva || (gesto.pad && !vista.daBordo)) return;
+  gesto.dx = e.touches[0].clientX - gesto.x;
+  gesto.dy = e.touches[0].clientY - gesto.y;
+  if (!gesto.asse) {
+    const verticale = Math.abs(gesto.dy) > Math.abs(gesto.dx);
+    if (Math.max(Math.abs(gesto.dx), Math.abs(gesto.dy)) < 12) return;
+    if (verticale ? !gesto.lista : vista.cartella) { gesto = null; return; }
+    gesto.asse = verticale ? 'y' : 'x';
+    if (!verticale) { assesta(); gesto.da = posizione; }
+  }
+  if (gesto.asse === 'y') {
+    const ora = performance.now();
+    if (gesto.istante) {
+      const v = (gesto.ultimo - gesto.dy) / Math.max(ora - gesto.istante, 4);
+      gesto.spinta = gesto.spinta * 0.4 + v * 0.6;
+    }
+    gesto.ultimo = gesto.dy;
+    gesto.istante = ora;
+    portaLista(gesto.lista, gesto.alto - gesto.dy);
+    return;
+  }
+  const voluta = gesto.da - gesto.dx / pagine.clientWidth;
+  // Oltre il bordo si tira come un elastico.
+  disponi(limita(voluta) + (voluta - limita(voluta)) / 4);
+}
+
+function fineGesto() {
+  const g = gesto;
+  gesto = null;
+  if (!g || !g.asse) return;
+  if (g.asse === 'y' && g.lista.classList.contains('infinita')) {
+    if (performance.now() - g.istante < 80) lancia(g.lista, Math.max(-4, Math.min(g.spinta, 4)));
+    return;
+  }
+  const mosso = g.asse === 'x' ? g.dx : g.dy;
+  const lungo = g.asse === 'x' ? pagine.clientWidth : g.lista.clientHeight;
+  const veloce = Math.abs(mosso) > 40 && Date.now() - g.ora < 300;
+  const passo = veloce || Math.abs(mosso) > lungo / 4 ? (mosso < 0 ? 1 : -1) : 0;
+  if (g.asse === 'x') { vaiA(Math.round(g.da) + passo, true); return; }
+  const alta = distanza(g.lista, g.lista.querySelectorAll('.tasto')[SCHERMATA]);
+  const meta = passo < 0 ? Math.ceil(g.alto / alta - 0.05) - 1 : Math.floor(g.alto / alta + 0.05) + passo;
+  g.lista.scrollTo({ top: passo ? meta * alta : g.alto, behavior: 'smooth' });
+}
+
+[pagine, trova('testata'), barra, trova('cartella')].forEach((zona) => {
+  zona.addEventListener('touchstart', inizioGesto, { passive: true });
+  zona.addEventListener('touchmove', seguiGesto, { passive: true });
+  zona.addEventListener('touchend', fineGesto);
+  zona.addEventListener('touchcancel', fineGesto);
+});
+
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+/* Tasto Indietro di Android: vero se c'era qualcosa da chiudere (lo chiede l'app). */
+window.indietro = () => {
+  if (!trova('foglio').hidden) chiudiFoglio();
+  else if (vista.cartella) chiudiCartella();
+  else if (modifica.attiva) chiudiModifica();
+  else return false;
+  return true;
+};
+
+/* --- Conto alla rovescia dello spegnimento --- */
+
+let contoAperto = false;
+function mostraConto(m) {
+  if (!m.secondi) {
+    if (contoAperto) chiudiFoglio();
+    return;
+  }
+  if (!contoAperto) {
+    apriPopup(m.nome, (corpo) => {
+      corpo.appendChild(crea('p', 'conto'));
+      corpo.appendChild(bottone('grande', 'Annulla', () => manda({ annulla: true })));
+    }, () => { contoAperto = false; manda({ annulla: true }); });
+    contoAperto = true;
+  }
+  trova('foglio').querySelector('.conto').textContent = m.secondi;
+  vibra(40);
+}
+
+/* --- Collegamento --- */
+
+// Quando il PC torna si ricarica la pagina: il token cambia a ogni avvio.
+function riprova() {
+  setTimeout(() => {
+    fetch('/vivo', { cache: 'no-store' }).then((r) => {
+      if (r.ok) location.reload(); else riprova();
+    }, riprova);
+  }, 1500);
+}
+
+const ws = new WebSocket('ws://' + location.host + '/ws', ['pulsantiera', TOKEN]);
+manda = (messaggio) => {
+  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(messaggio));
+};
+ws.onmessage = (evento) => {
+  const m = JSON.parse(evento.data);
+  if (m.tipo === 'pagine') {
+    creaPagine(m);
+    if (window.Telefono && m.mac) window.Telefono.ricordaPc(m.mac);
+    trova('attesa').hidden = true;
+  } else if (m.tipo === 'stato') {
+    const t = vista.tasti[m.id];
+    if (!t) return;
+    t.stato = m.stato;
+    t.dettaglio = m.dettaglio;
+    document.querySelectorAll('.tasto[data-id="' + m.id + '"]').forEach((e) => mostra(e, t));
+  } else if (m.tipo === 'logo') {
+    const t = vista.tasti[m.id];
+    if (!t) return;
+    t.logo = m.logo;
+    t.icona = null;
+    document.querySelectorAll('.tasto[data-id="' + m.id + '"]').forEach((e) => e.replaceChild(creaLogo(m.logo), e.firstChild));
+  } else if (m.tipo === 'scheda_davanti') {
+    if (quandoArriva) quandoArriva(m);
+  } else if (m.tipo === 'info') {
+    vista.info = m;
+    if (!modifica.attiva) disegnaTestata();
+  } else if (m.tipo === 'claude') {
+    arrivaClaude(m);
+  } else if (m.tipo === 'avviso') {
+    avvisa(m.testo);
+  } else if (m.tipo === 'conto') {
+    mostraConto(m);
+  } else if (m.tipo === 'catalogo') {
+    catalogo = m;
+    if (quandoArriva) quandoArriva(m);
+  } else if (AGGIORNA[m.tipo]) {
+    if (m.tipo === 'carichi') ricorda(m.righe);
+    aggiorna(m.tipo, m.righe);
+  }
+};
+/* Solo l'app conosce la batteria del telefono: via Wi-Fi il PC non può chiederla. */
+function mandaBatteria() {
+  if (!window.Telefono || !window.Telefono.batteria) return;
+  const b = window.Telefono.batteria().split(' ').map(Number);
+  manda({ batteria: { gradi: b[0], livello: b[1] } });
+}
+ws.onopen = mandaBatteria;
+setInterval(mandaBatteria, 10000);
+
+ws.onclose = () => {
+  trova('attesa').hidden = false;
+  riprova();
+};
