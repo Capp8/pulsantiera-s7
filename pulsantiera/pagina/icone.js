@@ -1,5 +1,6 @@
 /* Icone dei tasti: [colore della piastrella, disegno 24x24 a tratto].
-   I nomi devono essere gli stessi di ICONE in configurazione.py (lo controlla un test). */
+   I nomi devono essere gli stessi di ICONE in configurazione.py (lo controlla un test).
+   Alcuni disegni vengono da Lucide (lucide.dev): vedi licenze/Lucide.txt. */
 var ICONE = {
   telecamera: ['#2f6fed', '<rect x="2" y="6" width="13" height="12" rx="2.5"/><path d="m15 11 6-3.5v9L15 13"/>'],
   microfono: ['#8b5cf6', '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>'],

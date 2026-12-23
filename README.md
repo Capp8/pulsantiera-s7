@@ -14,6 +14,7 @@
   <img alt="Android 8 o successivo" src="https://img.shields.io/badge/Telefono-Android%208%2B-3ddc84">
   <img alt="Collegamento via cavo o Wi-Fi" src="https://img.shields.io/badge/Collegamento-USB%20%7C%20Wi--Fi-8b5cf6">
   <img alt="Traffico cifrato con AES-256" src="https://img.shields.io/badge/Cifratura-AES--256-22c55e">
+  <a href="LICENSE.md"><img alt="Licenza PolyForm Noncommercial" src="https://img.shields.io/badge/Licenza-uso%20non%20commerciale-f59e0b"></a>
 </p>
 
 <p align="center">
@@ -22,7 +23,8 @@
   <a href="#-installazione">Installazione</a> ·
   <a href="#-personalizzare">Personalizzare</a> ·
   <a href="#-sicurezza-e-privacy">Sicurezza</a> ·
-  <a href="#-problemi-frequenti">Problemi frequenti</a>
+  <a href="#-problemi-frequenti">Problemi frequenti</a> ·
+  <a href="#-licenza">Licenza</a>
 </p>
 
 ---
@@ -323,6 +325,21 @@ L'app, con **JDK 17** e **Android SDK 34**, dalla cartella `android`:
 | `app/` | App per il telefono, già compilata |
 | `android/` | Sorgenti dell'app in Kotlin: schermo intero, ponte cifrato, accensione e spegnimento dello schermo |
 | `test/` | Test automatici |
+
+## 📄 Licenza
+
+Copyright © 2026 [Capp8](https://github.com/Capp8). Il codice è pubblico, ma non è «open source» nel senso classico: vale la [PolyForm Noncommercial 1.0.0](LICENSE.md).
+
+| | |
+|---|---|
+| ✅ **Usarla e modificarla** | Libero per uso personale, studio, hobby, scuole ed enti senza scopo di lucro |
+| ✅ **Condividerla, anche modificata** | Libero, se non c'è uno scopo commerciale |
+| ✍️ **Citare l'autore** | Obbligatorio quando la condividi: lascia la licenza e la riga `Required Notice` con il nome e l'indirizzo del progetto |
+| 💶 **Guadagnarci** | Venderla, inserirla in un prodotto o usarla in azienda richiede prima un accordo a pagamento |
+
+Per una licenza commerciale [apri una segnalazione](https://github.com/Capp8/pulsantiera-s7/issues/new) e ne parliamo.
+
+Questo è solo un riassunto: fa fede il testo della [licenza](LICENSE.md). Alcune icone e pochi altri elementi [sono di altri autori](licenze/README.md). Vuoi proporre una modifica? Leggi [come contribuire](CONTRIBUTING.md).
 
 ---
 
