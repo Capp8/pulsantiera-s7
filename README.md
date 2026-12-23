@@ -5,6 +5,10 @@
 <h1 align="center">Pulsantiera S7</h1>
 
 <p align="center">
+  <b>Italiano</b> · <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
   <b>Il vecchio telefono nel cassetto diventa la pulsantiera touch del tuo PC.</b><br>
   Programmi, volumi, schede di Chrome, mouse, tastiera e temperature, a portata di dito.
 </p>
