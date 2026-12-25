@@ -56,6 +56,7 @@ class Pagina:
 class Config:
     pagine: tuple[Pagina, ...]
     wifi: bool = False
+    secondo_schermo: bool = True
     tasti: dict[str, Tasto] = field(init=False)
 
     def __post_init__(self):
@@ -211,12 +212,14 @@ def da_testo(testo: str) -> Config:
     pagine = dati.get("pagine") if isinstance(dati, dict) else None
     _esigi(isinstance(pagine, dict) and pagine, 'manca l\'elenco "pagine"')
 
-    ignoti = dati.keys() - {"pagine", "wifi"}
+    ignoti = dati.keys() - {"pagine", "wifi", "secondo_schermo"}
     _esigi(not ignoti, f"campo sconosciuto {', '.join(map(str, ignoti))}")
     wifi = dati.get("wifi", False)
     _esigi(isinstance(wifi, bool), '"wifi" deve essere true o false')
+    secondo = dati.get("secondo_schermo", True)
+    _esigi(isinstance(secondo, bool), '"secondo_schermo" deve essere true o false')
 
-    config = Config(tuple(_pagina(id_, p) for id_, p in pagine.items()), wifi)
+    config = Config(tuple(_pagina(id_, p) for id_, p in pagine.items()), wifi, secondo)
     visti = set()
     for tasto in (t for p in config.pagine for t in tutti(p.tasti)):
         _esigi(tasto.id not in visti, f'id "{tasto.id}" usato due volte')

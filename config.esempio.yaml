@@ -29,6 +29,9 @@
 # PC. Tutto viaggia cifrato. La prima volta serve il cavo, per scambiare la chiave.
 wifi: false
 
+# false: il telefono non può mostrare né toccare il secondo monitor del PC.
+secondo_schermo: true
+
 pagine:
   principale:
     nome: Principale

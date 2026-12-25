@@ -1,11 +1,16 @@
 """Serve la pagina, riceve i tocchi, esegue le azioni e rimanda lo stato."""
 
 import asyncio
+import hashlib
 import json
 import logging
+import re
 import secrets
 import shutil
 import socket
+import time
+from collections import deque
+from collections.abc import Iterable
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -23,6 +28,7 @@ from . import (
     modifiche,
     programmi,
     schede,
+    schermo,
     sistema,
     siti,
     temperature,
@@ -70,7 +76,11 @@ assistente = claude.Claude(FILE_CONFIG.with_name("claude.json"))
 # Ultimi valori mandati alle pagine che mostrano dati del PC.
 letture: dict[str, list] = {"volumi": [], "temperature": [], "carichi": [], "schede": []}
 info: dict = {}  # barra in alto: collegamento, batteria del telefono, temperatura CPU
-guardano_schede: set[WebSocket] = set()  # chi ha davanti quella pagina
+gradi_cpu: deque[int] = deque(maxlen=5)  # ultimi dieci secondi
+info_dalle = 0.0  # prima di quest'ora la barra in alto non si aggiorna di nuovo
+storia: dict[str, deque] = {}  # ultimi valori dei carichi, per i grafici
+PUNTI = 60  # quanti, gli stessi di pagina.js
+guardano: dict[WebSocket, str] = {}  # tipo della pagina davanti a ciascuno, "" a schermo spento
 conto: asyncio.Task | None = None  # spegnimento in arrivo, ancora annullabile
 SECONDI_CONTO = 5
 catalogo: dict[str, dict] = {}  # programmi installati, dall'ultima richiesta del telefono
@@ -146,8 +156,12 @@ def ha_pagina(tipo: str) -> bool:
     return any(p.tipo == tipo for p in config.pagine)
 
 
+def chi_guarda(tipo: str) -> list[WebSocket]:
+    return [ws for ws, davanti in guardano.items() if davanti == tipo]
+
+
 async def aggiorna_volumi() -> None:
-    if ha_pagina("volumi"):
+    if chi_guarda("volumi"):
         await manda_lettura("volumi", await asyncio.to_thread(audio.leggi_volumi))
 
 
@@ -159,30 +173,65 @@ async def aggiorna_temperature() -> None:
             righe.append(
                 temperature.scheda("S7", "telefono", gradi, f"batteria al {livello}%", 40, 45)
             )
+        gradi_cpu.extend(r["gradi"] for r in righe if r["icona"] == "cpu" and r["gradi"] is not None)
         await manda_lettura("temperature", righe)
-        await manda_lettura("carichi", await asyncio.to_thread(carichi.leggi))
+        righe = await asyncio.to_thread(carichi.leggi)
+        for r in righe:
+            valore = r["valore"] if r["percento"] is None else r["percento"]
+            if valore != "n.d.":
+                storia.setdefault(r["id"], deque(maxlen=PUNTI)).append(float(valore))
+        await manda_lettura("carichi", righe)
 
 
 async def aggiorna_schede() -> None:
     # Solo mentre la si guarda: interrogare Chrome di continuo sarebbe lavoro sprecato.
-    if guardano_schede:
+    if chi_guarda("schede"):
         await manda_lettura("schede", await asyncio.to_thread(schede.leggi))
 
 
 async def aggiorna_info() -> None:
-    global info
+    """La temperatura balla di continuo: al telefono basta la media, ogni dieci secondi."""
+    global info, info_dalle
     batteria = telefono.batteria[1] if telefono.batteria else None
-    cpu = next((r["gradi"] for r in letture["temperature"] if r["icona"] == "cpu"), None)
+    cpu = round(sum(gradi_cpu) / len(gradi_cpu)) if gradi_cpu else None
     nuova = {"via": telefono.via, "batteria": batteria, "cpu": cpu}
-    if nuova != info:
-        info = nuova
-        await invia_a_tutti({"tipo": "info", **info})
+    presto = time.monotonic() < info_dalle and nuova["via"] == info.get("via")
+    if nuova != info and not presto:
+        info, info_dalle = nuova, time.monotonic() + 10
+        await invia_a_tutti({"tipo": "info", **info}, [ws for ws in collegati if guardano.get(ws) != ""])
+
+
+def lettura(tipo: str) -> dict:
+    messaggio = {"tipo": tipo, "righe": letture[tipo]}
+    if tipo == "carichi":
+        messaggio["storia"] = {id_: list(valori) for id_, valori in storia.items()}
+    return messaggio
 
 
 async def manda_lettura(tipo: str, righe: list) -> None:
+    """Ai soli telefoni che hanno davanti quella pagina: gli altri si sveglierebbero per niente."""
     if righe != letture[tipo]:
         letture[tipo] = righe
-        await invia_a_tutti({"tipo": tipo, "righe": righe})
+        await invia_a_tutti(lettura(tipo), chi_guarda("temperature" if tipo == "carichi" else tipo))
+
+
+async def cambia_vista(ws: WebSocket, tipo) -> None:
+    """Il telefono ha cambiato pagina, o ha spento lo schermo: riceve subito i dati di ciò che vede."""
+    prima = guardano.get(ws)
+    guardano[ws] = tipo if isinstance(tipo, str) else ""
+    tunnel.riposa(not any(guardano.values()))
+    try:
+        if prima == "" and tipo:
+            await ws.send_json({"tipo": "info", **info})
+        if tipo == "volumi":
+            await aggiorna_volumi()
+        elif tipo == "schede":
+            await aggiorna_schede()
+        for nome in {"temperature": ("temperature", "carichi")}.get(tipo, (tipo,)):
+            if nome in letture:
+                await ws.send_json(lettura(nome))
+    except Exception as errore:  # Chrome chiuso, o il telefono è appena andato via
+        log.warning("%s: %s", tipo, errore)
 
 
 @asynccontextmanager
@@ -216,9 +265,15 @@ app = FastAPI(lifespan=ciclo_di_vita, docs_url=None, redoc_url=None, openapi_url
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=[HOST])
 
 
+def versione() -> str:
+    """Cambia insieme ai file della pagina: il telefono li conserva e li richiede solo se sono nuovi."""
+    return hashlib.sha256(b"".join((CARTELLA / n).read_bytes() for n in FILE_PAGINA)).hexdigest()[:16]
+
+
 @app.get("/")
 def pagina() -> HTMLResponse:
     html = (CARTELLA / "index.html").read_text(encoding="utf-8").replace("__TOKEN__", TOKEN)
+    html = re.sub(r'(/pagina/[a-z]+\.(?:js|css))"', rf'\1?v={versione()}"', html)
     return HTMLResponse(
         html,
         headers={
@@ -229,13 +284,14 @@ def pagina() -> HTMLResponse:
 
 
 @app.get("/pagina/{nome}")
-def file_pagina(nome: str) -> Response:
+def file_pagina(nome: str, v: str = "") -> Response:
     if nome not in FILE_PAGINA:
         return Response(status_code=404)
+    conserva = "max-age=31536000, immutable" if v == versione() else "no-store"
     return Response(
         (CARTELLA / nome).read_bytes(),
         media_type=FILE_PAGINA[nome],
-        headers={"Cache-Control": "no-store"},
+        headers={"Cache-Control": conserva},
     )
 
 
@@ -312,7 +368,7 @@ def aspetto(tasto: Tasto) -> dict:
 def messaggio_pagine() -> dict:
     return {
         "tipo": "pagine",
-        "carichi": letture["carichi"],
+        "carichi": lettura("carichi"),
         "claude": assistente.stato(),
         "info": info,
         "mac": sistema.indirizzo_mac(telefono.ip()),
@@ -330,8 +386,8 @@ def messaggio_pagine() -> dict:
     }
 
 
-async def invia_a_tutti(messaggio: dict) -> None:
-    for ws in list(collegati):
+async def invia_a_tutti(messaggio: dict, chi: Iterable[WebSocket] | None = None) -> None:
+    for ws in list(collegati if chi is None else chi):
         try:
             await ws.send_json(messaggio)
         except (RuntimeError, WebSocketDisconnect):
@@ -469,13 +525,6 @@ async def regola(messaggio: dict) -> None:
         log.warning("volume: %s", errore)
 
 
-async def aggiorna_schede_subito() -> None:
-    try:
-        await aggiorna_schede()
-    except Exception as errore:
-        log.warning("schede: %s", errore)
-
-
 async def telecomanda(ws: WebSocket, telecomando: Telecomando, messaggio: dict) -> None:
     # Senza thread: SendInput dura microsecondi e l'ordine dei movimenti va rispettato.
     try:
@@ -486,9 +535,8 @@ async def telecomanda(ws: WebSocket, telecomando: Telecomando, messaggio: dict) 
         await ws.send_json({"tipo": "avviso", "testo": avviso})
 
 
-@app.websocket("/ws")
-async def canale(ws: WebSocket) -> None:
-    global conto
+async def accetta(ws: WebSocket) -> bool:
+    """Apre il WebSocket solo alla nostra pagina (o alla nostra app); agli altri lo chiude."""
     # Il token viaggia come sottoprotocollo e non nell'indirizzo, che finisce nei log.
     protocolli = ws.scope.get("subprotocols") or []
     token = protocolli[1] if len(protocolli) == 2 else ""
@@ -496,11 +544,31 @@ async def canale(ws: WebSocket) -> None:
         token.encode(), TOKEN.encode()
     ):
         await ws.close(code=1008)
+        return False
+    await ws.accept(subprotocol="pulsantiera")
+    return True
+
+
+@app.websocket("/schermo")
+async def secondo_schermo(ws: WebSocket) -> None:
+    if not await accetta(ws):
+        return
+    if config.secondo_schermo:
+        await schermo.servi(ws)
+    else:
+        await ws.send_json({"avviso": "Il secondo schermo è disattivato in config.yaml"})
+        await ws.close()
+
+
+@app.websocket("/ws")
+async def canale(ws: WebSocket) -> None:
+    global conto, info_dalle
+    if not await accetta(ws):
         return
 
-    await ws.accept(subprotocol="pulsantiera")
     await ws.send_json(messaggio_pagine())
     collegati.add(ws)
+    info_dalle = 0
     telecomando = Telecomando()
     try:
         while True:
@@ -519,8 +587,7 @@ async def canale(ws: WebSocket) -> None:
                     await telecomanda(ws, telecomando, messaggio)
                 continue
             if "vedo" in messaggio:
-                (guardano_schede.add if messaggio["vedo"] == "schede" else guardano_schede.discard)(ws)
-                in_disparte(aggiorna_schede_subito())
+                in_disparte(cambia_vista(ws, messaggio["vedo"]))
                 continue
             if messaggio.keys() & {"scheda", "browser"}:
                 if ha_pagina("schede"):
@@ -562,9 +629,12 @@ async def canale(ws: WebSocket) -> None:
         pass
     finally:
         collegati.discard(ws)
-        guardano_schede.discard(ws)
+        guardano.pop(ws, None)
+        tunnel.riposa(bool(guardano) and not any(guardano.values()))
         if not collegati:
             telefono.batteria = None
+            storia.clear()
+            gradi_cpu.clear()
         telecomando.rilascia()
 
 
@@ -586,8 +656,14 @@ def avvia() -> None:
 
     servizio = uvicorn.Server(
         uvicorn.Config(
-            app, host=HOST, port=PORTA, access_log=False, timeout_graceful_shutdown=2
-        )
+            app, host=HOST, port=PORTA, access_log=False, timeout_graceful_shutdown=2,
+            # Aprire un canale costa al telefono un decimo di secondo: meglio tenerli aperti.
+            timeout_keep_alive=3600,
+            # Se il telefono sparisce se ne accorge il tunnel: controllare anche qui lo sveglierebbe.
+            ws_ping_interval=None,
+            ws_per_message_deflate=False,  # messaggi piccoli: comprimerli è solo lavoro in più
+            ws_max_size=64 * 1024,
+        )  # fmt: skip
     )
 
     def esci() -> None:

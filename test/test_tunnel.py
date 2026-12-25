@@ -1,5 +1,6 @@
 import asyncio
 import os
+import socket
 
 import pytest
 
@@ -91,3 +92,22 @@ def test_pezzi_ripetuti_o_alterati_si_rifiutano():
             await leggi(altro, uno)
 
     asyncio.run(prova())
+
+
+def test_a_schermo_spento_i_canali_si_controllano_di_rado():
+    async def prova():
+        telefono = await asyncio.start_server(lambda r, w: None, "127.0.0.1", 0)
+        ponte = tunnel.Tunnel("127.0.0.1", 1)
+        ponte.usa(telefono.sockets[0].getsockname()[:2], CHIAVE)
+        try:
+            while len(ponte._aperti) < tunnel.CANALI_PRONTI:
+                await asyncio.sleep(0.01)
+            for riposo, attesa in ((True, 60), (False, 4)):
+                ponte.riposa(riposo)
+                prese = [s.get_extra_info("socket") for s in ponte._aperti]
+                assert {p.getsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE) for p in prese} == {attesa}
+        finally:
+            ponte.usa(None)
+            telefono.close()
+
+    asyncio.run(asyncio.wait_for(prova(), 5))

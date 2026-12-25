@@ -1,3 +1,6 @@
+import asyncio
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
@@ -32,10 +35,10 @@ def client(monkeypatch):
     return TestClient(server.app, base_url=server.ORIGINE)
 
 
-def apri(client, token=None, headers=BUONA):
+def apri(client, token=None, headers=BUONA, dove="/ws"):
     token = server.TOKEN if token is None else token
     return client.websocket_connect(
-        f"ws://{server.HOST}:{server.PORTA}/ws",
+        f"ws://{server.HOST}:{server.PORTA}{dove}",
         subprotocols=["pulsantiera", token],
         headers=dict(headers),  # il client di test vi aggiunge il token
     )
@@ -161,3 +164,44 @@ def test_batteria_controllata(monkeypatch, dati, attesa):
 def test_la_pagina_carica_solo_i_suoi_file(client):
     politica = client.get("/").headers["content-security-policy"]
     assert "default-src 'none'" in politica and "script-src 'self'" in politica
+
+
+def test_i_dati_vanno_solo_a_chi_li_guarda(client, monkeypatch):
+    letti = []
+    monkeypatch.setitem(server.letture, "volumi", [])
+    monkeypatch.setattr(server.audio, "leggi_volumi", lambda: letti.append(1) or [{"id": "x"}])
+    server.usa(Config((Pagina("v", "V", tipo="volumi"), Pagina("p", "P", (Tasto("bene", "B", "exit 0"),)))))
+    with apri(client) as ws:
+        ws.receive_json()
+        asyncio.run(server.aggiorna_volumi())
+        assert not letti  # nessuno guarda i volumi: il PC non li legge nemmeno
+        ws.send_json({"vedo": "volumi"})
+        assert ws.receive_json() == {"tipo": "volumi", "righe": [{"id": "x"}]}
+        ws.send_json({"vedo": ""})  # schermo spento
+        ws.send_json({"vedo": ["volumi"]})  # non valido: vale come niente
+        ws.send_json({"premuto": "bene"})
+        while ws.receive_json()["tipo"] != "stato":
+            pass
+        assert server.chi_guarda("volumi") == []
+    assert not server.guardano
+
+
+def test_i_file_della_pagina_si_conservano_finche_non_cambiano(client):
+    pagina = client.get("/").text
+    indirizzi = re.findall(r'"(/pagina/[^"]+)"', pagina)
+    assert len(indirizzi) == len(server.FILE_PAGINA)
+    for indirizzo in indirizzi:
+        assert "immutable" in client.get(indirizzo).headers["cache-control"]
+    assert client.get("/pagina/base.js?v=vecchia").headers["cache-control"] == "no-store"
+    assert client.get("/").headers["cache-control"] == "no-store"  # contiene il token
+
+
+def test_secondo_schermo_disattivabile(client, monkeypatch):
+    async def servi(ws):
+        await ws.send_json({"schermo": [1, 1]})
+
+    monkeypatch.setattr(server.schermo, "servi", servi)
+    for acceso, atteso in ((True, "schermo"), (False, "avviso")):
+        server.usa(Config((), secondo_schermo=acceso))
+        with apri(client, dove="/schermo") as ws:
+            assert list(ws.receive_json()) == [atteso]

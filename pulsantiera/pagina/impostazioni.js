@@ -48,6 +48,7 @@ document.addEventListener('pointerdown', () => {
 const PASSI = [[0, 0], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
 let passo = 0;
 setInterval(() => {
+  if (document.hidden) return;
   passo = (passo + 1) % PASSI.length;
   trova('app').style.transform = 'translate(' + PASSI[passo][0] + 'px,' + PASSI[passo][1] + 'px)';
 }, 60000);

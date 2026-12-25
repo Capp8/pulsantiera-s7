@@ -47,7 +47,7 @@ function scorri(dx, dy) {
 
 const FERMO = 6;           // pixel sotto i quali il dito non si è mosso
 const TOCCO_MS = 280;      // più lungo non è un tocco
-const DOPPIO_MS = 170;     // attesa di un secondo tocco prima di fare clic
+const DOPPIO_MS = 170;     // attesa di un secondo tocco prima di lasciare il tasto
 const TRE_DITA = 45;       // pixel per un gesto a tre dita
 const BORDO = 26;          // striscia ai lati da cui lo swipe cambia pagina
 
@@ -56,8 +56,10 @@ function creaPad(classe) {
   const alone = crea('span', 'alone');
   const dita = new Map();
   let massimo = 0, mosso = false, inizio = 0, secondo = false, trascina = false;
+  let doppio = false; // il primo tocco ha già fatto clic: questo è il secondo
   let bordo = 0; // 1 dal lato sinistro, -1 dal destro
-  let attesaClic = null, tre = { x: 0, y: 0 }, spinta = { x: 0, y: 0 }, ultimo = 0, inerzia = 0;
+  let attesaClic = null; // il tocco ha premuto il tasto e, se non ne arriva un altro, sta per lasciarlo
+  let tre = { x: 0, y: 0 }, spinta = { x: 0, y: 0 }, ultimo = 0, inerzia = 0;
 
   pad.appendChild(alone);
   pad.setAttribute('aria-label', 'Trackpad');
@@ -77,6 +79,7 @@ function creaPad(classe) {
       tre = { x: 0, y: 0 };
       spinta = { x: 0, y: 0 };
       secondo = attesaClic !== null;
+      doppio = false;
       clearTimeout(attesaClic);
       attesaClic = null;
       const r = pad.getBoundingClientRect();
@@ -86,6 +89,7 @@ function creaPad(classe) {
       mostraAlone(e);
     }
     massimo = Math.max(massimo, dita.size);
+    if (massimo > 1) lascia(); // due dita non trascinano
   });
 
   pad.addEventListener('pointermove', (e) => {
@@ -110,10 +114,9 @@ function creaPad(classe) {
     d.x = e.clientX;
     d.y = e.clientY;
     if (massimo === 1) {
-      if (secondo && !trascina) {
+      if (secondo && !trascina) { // il tasto è già premuto dal primo tocco
         trascina = true;
         vibra();
-        mandaTasto('giu', 'sinistro');
       }
       mostraAlone(e);
       muovi(dx, dy);
@@ -134,12 +137,10 @@ function creaPad(classe) {
   const fine = (e) => {
     if (!dita.delete(e.pointerId) || dita.size) return;
     pad.classList.remove('attivo');
-    if (trascina) {
-      trascina = false;
-      mandaTasto('su', 'sinistro');
-    } else if (e.type === 'pointercancel') {
-      return;
-    } else if (!mosso) {
+    const trascinava = trascina;
+    lascia();
+    if (trascinava || e.type === 'pointercancel') return;
+    if (!mosso) {
       if (Date.now() - inizio < TOCCO_MS) tocco();
     } else if (massimo === 2) {
       if (performance.now() - ultimo < 60) rilancia();
@@ -154,14 +155,28 @@ function creaPad(classe) {
     mandaTasto('clic', tasto);
   }
 
+  /* Lascia il tasto rimasto premuto dal primo tocco, se il secondo c'è stato. */
+  function lascia() {
+    trascina = false;
+    if (!secondo) return;
+    secondo = false;
+    doppio = true;
+    mandaTasto('su', 'sinistro');
+  }
+
+  /* Il tasto si preme appena il dito si stacca, così il PC risponde subito, e si lascia dopo un
+     attimo: se intanto il dito torna giù e si muove, sta trascinando. */
   function tocco() {
     if (!opzioni.tocco) return;
     pad.classList.add('usato');
     vibra(10);
     if (massimo === 2) clic('destro');
     else if (massimo >= 3) clic('centrale');
-    else if (secondo) { clic('sinistro'); clic('sinistro'); }
-    else attesaClic = setTimeout(() => { attesaClic = null; clic('sinistro'); }, DOPPIO_MS);
+    else if (doppio) clic('sinistro');
+    else {
+      mandaTasto('giu', 'sinistro');
+      attesaClic = setTimeout(() => { attesaClic = null; mandaTasto('su', 'sinistro'); }, DOPPIO_MS);
+    }
   }
 
   function rilancia() {

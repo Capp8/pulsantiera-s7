@@ -334,16 +334,8 @@ AGGIORNA.schede = (pagina, righe) => {
 
 /* --- Indicatori e temperature --- */
 
-const storia = {};
+let storia = {}; // ultimi valori di ogni indicatore: li tiene il PC
 const PUNTI = 60;
-
-function ricorda(righe) {
-  righe.forEach((r) => {
-    const s = storia[r.id] || (storia[r.id] = []);
-    s.push(r.percento === null ? Number(r.valore) : r.percento);
-    if (s.length > PUNTI) s.shift();
-  });
-}
 
 function linea(id, percento) {
   const s = storia[id] || [];
@@ -388,23 +380,26 @@ AGGIORNA.carichi = (pagina, righe) => {
   });
 };
 
+function creaTermometro(r) {
+  const riga = crea('section');
+  const testi = crea('span', 'testi');
+  const t = { riga: riga, dettaglio: crea('span', 'spiega'), gradi: crea('span', 'gradi'), scala: crea('span', 'scala') };
+  testi.appendChild(crea('span', 'nome-voce', r.nome));
+  testi.appendChild(t.dettaglio);
+  [creaIcona(r.icona), testi, t.gradi, t.scala].forEach((e) => riga.appendChild(e));
+  return t;
+}
+
 AGGIORNA.temperature = (pagina, righe) => {
-  const zona = pagina.querySelector('.gradi-elenco');
-  zona.textContent = '';
+  righe.forEach((r, i) => { r.id = i; }); // due dischi possono avere lo stesso nome
+  const elementi = seCambia(pagina.querySelector('.gradi-elenco'), righe, (r) => r.nome + r.icona, creaTermometro, 'Lettura dei sensori…');
   righe.forEach((r) => {
-    const s = crea('section', 'termometro ' + r.stato);
-    s.appendChild(creaIcona(r.icona));
-    const testi = crea('span', 'testi');
-    testi.appendChild(crea('span', 'nome-voce', r.nome));
-    testi.appendChild(crea('span', 'spiega', r.dettaglio));
-    s.appendChild(testi);
-    s.appendChild(crea('span', 'gradi', r.gradi === null ? 'n.d.' : r.gradi + '°'));
-    if (r.gradi !== null) {
-      const scala = crea('span', 'scala');
-      scala.style.width = Math.max(2, Math.min(100, (r.gradi - 20) / 0.8)) + '%';
-      s.appendChild(scala);
-    }
-    zona.appendChild(s);
+    const t = elementi[r.id];
+    t.riga.className = 'termometro ' + r.stato;
+    t.dettaglio.textContent = r.dettaglio;
+    t.gradi.textContent = r.gradi === null ? 'n.d.' : r.gradi + '°';
+    t.scala.hidden = r.gradi === null;
+    t.scala.style.width = Math.max(2, Math.min(100, (r.gradi - 20) / 0.8)) + '%';
   });
 };
 
@@ -451,7 +446,13 @@ function disegnaTestata() {
   const ora = new Date();
   zona.appendChild(crea('b', '', ora.getHours() + ':' + dueCifre(ora.getMinutes())));
 }
-setInterval(() => { if (!modifica.attiva) disegnaTestata(); }, 10000);
+/* L'orologio si ridisegna una volta al minuto, allo scatto. */
+(function orologio() {
+  setTimeout(() => {
+    if (!modifica.attiva && !document.hidden) disegnaTestata();
+    orologio();
+  }, 60050 - Date.now() % 60000);
+})();
 
 /* --- Pagine --- */
 
@@ -467,9 +468,14 @@ function disponi(nuova) {
     const giri = opzioni.infinito ? Math.round((nuova - i) / quante) : 0;
     const posto = giri ? 'translateX(' + (giri * quante * 100) + '%)' : '';
     if (p.style.transform !== posto) p.style.transform = posto;
-    // Solo le pagine vicine restano disegnate: le altre peserebbero sulla memoria dell'S7.
-    p.classList.toggle('lontana', Math.abs(i + giri * quante - nuova) > 1.5);
+    p.distante = Math.abs(i + giri * quante - nuova);
   });
+}
+
+/* Solo le pagine vicine restano disegnate: le altre peserebbero sulla memoria dell'S7. Si sceglie
+   da fermi, e due per lato: farlo mentre scorrono vuol dire disegnarle in quel momento, a scatti. */
+function scegliVicine() {
+  Array.prototype.forEach.call(pagine.children, (p) => p.classList.toggle('lontana', p.distante > 2.5));
 }
 
 function limita(p) {
@@ -482,7 +488,29 @@ function assesta() {
   const quante = pagine.children.length;
   pagine.classList.remove('anima');
   if (posizione < 0 || posizione > quante - 1) disponi(((posizione % quante) + quante) % quante);
+  scegliVicine();
+  const arrivati = daMostrare;
+  daMostrare = {};
+  Object.keys(arrivati).forEach((tipo) => aggiorna(tipo, arrivati[tipo]));
 }
+
+/* I dati che arrivano mentre le pagine scorrono aspettano la fine: ridisegnare farebbe scattare. */
+let daMostrare = {};
+function appenaFermo(tipo, righe) {
+  delete daMostrare[tipo];
+  if (pagine.classList.contains('anima') || (gesto && gesto.asse)) daMostrare[tipo] = righe;
+  else aggiorna(tipo, righe);
+}
+
+/* Il PC manda volumi, temperature e schede solo a chi li guarda, e a schermo spento quasi niente. */
+function diCosaVedo() {
+  const p = vista.pagine[vista.attuale];
+  if (p) manda({ vedo: document.hidden ? '' : p.tipo });
+}
+document.addEventListener('visibilitychange', () => {
+  diCosaVedo();
+  if (!document.hidden && !modifica.attiva) disegnaTestata();
+});
 
 function segnaPagina(indice) {
   vista.attuale = indice;
@@ -492,7 +520,7 @@ function segnaPagina(indice) {
   sessionStorage.setItem('pagina', p.id);
   if (modifica.attiva && p.tipo !== 'tasti') chiudiModifica();
   disegnaTestata();
-  manda({ vedo: p.tipo });
+  diCosaVedo();
 }
 
 /* Nella barra stanno al massimo cinque voci, con il nome: le prime quattro pagine di config.yaml
@@ -578,6 +606,7 @@ function creaPagine(m) {
   vista.pagine = m.pagine;
   vista.info = m.info || {};
   vista.tasti = {};
+  storia = m.carichi.storia;
   m.pagine.forEach((p) => p.tasti.forEach((t) => {
     vista.tasti[t.id] = t;
     (t.tasti || []).forEach((d) => { vista.tasti[d.id] = d; });
@@ -591,7 +620,7 @@ function creaPagine(m) {
     pagina.setAttribute('aria-label', p.nome);
     COSTRUISCI[p.tipo] && COSTRUISCI[p.tipo](pagina, p);
     if (AGGIORNA[p.tipo]) AGGIORNA[p.tipo](pagina, p.righe);
-    if (p.tipo === 'temperature') AGGIORNA.carichi(pagina, m.carichi);
+    if (p.tipo === 'temperature') AGGIORNA.carichi(pagina, m.carichi.righe);
     pagine.appendChild(pagina);
   });
   disegnaBarra();
@@ -761,8 +790,8 @@ ws.onmessage = (evento) => {
     catalogo = m;
     if (quandoArriva) quandoArriva(m);
   } else if (AGGIORNA[m.tipo]) {
-    if (m.tipo === 'carichi') ricorda(m.righe);
-    aggiorna(m.tipo, m.righe);
+    if (m.storia) storia = m.storia;
+    appenaFermo(m.tipo, m.righe);
   }
 };
 /* Solo l'app conosce la batteria del telefono: via Wi-Fi il PC non può chiederla. */
@@ -772,7 +801,7 @@ function mandaBatteria() {
   manda({ batteria: { gradi: b[0], livello: b[1] } });
 }
 ws.onopen = mandaBatteria;
-setInterval(mandaBatteria, 10000);
+setInterval(mandaBatteria, 60000);
 
 ws.onclose = () => {
   trova('attesa').hidden = false;

@@ -25,8 +25,11 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -35,32 +38,34 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import java.net.HttpURLConnection
-import java.net.URL
+import android.widget.Toast
 import kotlin.concurrent.thread
 
 private const val PORTA = 8765
 private const val PC = "http://127.0.0.1:$PORTA"
-private const val OGNI_MS = 2_000L
+private const val OGNI_MS = 5_000L
+private const val OGNI_MS_DIETRO = 30_000L
 private const val SPEGNI_DOPO_MS = 15_000L
 private const val CANALE_AVVISI = "avvisi"
 
 /**
- * La pulsantiera a schermo intero. Controlla ogni due secondi se il PC risponde: quando torna
- * accende lo schermo e ricarica la pagina, quando manca da un po' lo spegne.
+ * La pulsantiera a schermo intero. Controlla ogni tanto, e appena qualcosa cambia, se il PC
+ * risponde: quando torna accende lo schermo e ricarica la pagina, quando manca da un po' lo spegne.
  */
 class MainActivity : Activity() {
 
     private val principale = Handler(Looper.getMainLooper())
     private val preferenze by lazy { getSharedPreferences("pulsantiera", Context.MODE_PRIVATE) }
+    private lateinit var radice: FrameLayout
     private lateinit var pagina: WebView
+    private var schermo: Schermo? = null
     private lateinit var attesa: LinearLayout
     private lateinit var scritta: TextView
     private lateinit var accendi: Button
     private var finestraMenu: AlertDialog? = null
 
     @Volatile private var attiva = true
-    private var lasciapassare = ""
+    @Volatile private var davanti = false
     private var collegato = false
     private var paginaRotta = false
     private var ultimaRisposta = SystemClock.elapsedRealtime()
@@ -90,7 +95,7 @@ class MainActivity : Activity() {
                 WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
         )
 
-        pagina = WebView(this).apply {
+        pagina = Finestra(this).apply {
             setBackgroundColor(getColor(R.color.sfondo))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -100,20 +105,30 @@ class MainActivity : Activity() {
             overScrollMode = View.OVER_SCROLL_NEVER
             isLongClickable = false
             setOnLongClickListener { true }
+            // Ciò che si scrive va al PC: il riempimento automatico non deve offrirsi di salvarlo.
+            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
             addJavascriptInterface(Comandi(), "Telefono")
             webViewClient = Cliente()
         }
         attesa = creaAttesa()
-        setContentView(FrameLayout(this).apply {
+        radice = FrameLayout(this).apply {
             addView(pagina)
             addView(attesa)
-        })
+        }
+        setContentView(radice)
         schermoIntero()
         val mio = ponte ?: Ponte(applicationContext, PORTA).also { ponte = it; it.avvia() }
         // Il ponte serve solo chi porta questo lasciapassare: la pagina e questa app.
-        lasciapassare = mio.lasciapassare
-        CookieManager.getInstance().setCookie(PC, "$lasciapassare; Path=/; HttpOnly")
-        thread(name = "controllo-pc", isDaemon = true) { controllaPc() }
+        CookieManager.getInstance().setCookie(PC, "${mio.lasciapassare}; Path=/; HttpOnly")
+        thread(name = "controllo-pc", isDaemon = true) { controllaPc(mio) }
+    }
+
+    /** La tastiera di Android non impara le parole scritte qui: possono essere password del PC. */
+    private class Finestra(contesto: Context) : WebView(contesto) {
+        override fun onCreateInputConnection(campo: EditorInfo): InputConnection? =
+            super.onCreateInputConnection(campo).also {
+                campo.imeOptions = campo.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+            }
     }
 
     private fun creaAttesa(): LinearLayout {
@@ -166,6 +181,20 @@ class MainActivity : Activity() {
         }
     }
 
+    // A schermo spento, o dietro un'altra app, la pagina non si disegna: restano solo gli avvisi.
+    override fun onStart() {
+        super.onStart()
+        davanti = true
+        if (schermo == null) pagina.onResume()
+        ponte?.suona()
+    }
+
+    override fun onStop() {
+        davanti = false
+        pagina.onPause()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         togliBlocco()
@@ -180,6 +209,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         attiva = false
         finestraMenu?.dismiss()
+        schermo?.chiudi()
         pagina.destroy()
         super.onDestroy()
     }
@@ -192,6 +222,7 @@ class MainActivity : Activity() {
     // Indietro apre il menu: è anche la via d'uscita verso Android.
     @Deprecated("Serve ad Android 8")
     override fun onBackPressed() {
+        if (schermo != null) return chiudiSchermo()
         if (!collegato) return mostraMenu()
         // Prima chiude ciò che è aperto nella pagina: un foglio, una cartella, la modifica.
         pagina.evaluateJavascript("window.indietro ? window.indietro() : false") {
@@ -211,26 +242,14 @@ class MainActivity : Activity() {
 
     // --- Collegamento con il PC ---
 
-    private fun controllaPc() {
+    private fun controllaPc(ponte: Ponte) {
         while (attiva) {
-            val risponde = pcRisponde()
+            val risponde = ponte.vivo()
             principale.post { if (attiva) aggiorna(risponde) }
-            Thread.sleep(OGNI_MS)
+            // Un PC con un'altra chiave riapre subito i canali: senza pausa sarebbe una rincorsa.
+            if (!risponde) Thread.sleep(1_000)
+            ponte.aspetta(if (davanti) OGNI_MS else OGNI_MS_DIETRO)
         }
-    }
-
-    private fun pcRisponde(): Boolean = try {
-        val richiesta = URL("$PC/vivo").openConnection() as HttpURLConnection
-        richiesta.setRequestProperty("Cookie", lasciapassare)
-        richiesta.connectTimeout = 1_500
-        richiesta.readTimeout = 1_500
-        try {
-            richiesta.responseCode == HttpURLConnection.HTTP_NO_CONTENT
-        } finally {
-            richiesta.disconnect()
-        }
-    } catch (_: Exception) {
-        false
     }
 
     private fun aggiorna(risponde: Boolean) {
@@ -253,10 +272,12 @@ class MainActivity : Activity() {
         }
         if (collegato) {
             collegato = false
+            chiudiSchermo()
             attesa.visibility = View.VISIBLE
             pagina.loadUrl("about:blank") // la pagina smette di cercare il PC: lo fa già l'app
         }
-        if (!giaSpento && ora - ultimaRisposta > SPEGNI_DOPO_MS) {
+        // Se si sta usando un'altra app lo schermo non è affar nostro.
+        if (!giaSpento && davanti && ora - ultimaRisposta > SPEGNI_DOPO_MS) {
             // Una volta sola: se poi riaccendi lo schermo a mano, resta acceso.
             giaSpento = true
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -295,10 +316,60 @@ class MainActivity : Activity() {
             }
         }
 
+        /** Android ha chiuso il processo che disegna la pagina (poca memoria): si riparte da capo. */
+        override fun onRenderProcessGone(vista: WebView, perche: RenderProcessGoneDetail): Boolean {
+            if (attiva) recreate()
+            return true
+        }
+
         override fun onPageFinished(vista: WebView, indirizzo: String) {
             if (!paginaRotta && collegato && indirizzo.startsWith(PC)) attesa.visibility = View.GONE
         }
     }
+
+    // --- Secondo schermo (prototipo) ---
+
+    private fun apriSchermo() {
+        if (!collegato || schermo != null) return
+        // Lo stesso token della pagina: senza, il PC non apre il canale.
+        pagina.evaluateJavascript("typeof TOKEN === 'string' ? TOKEN : ''") {
+            val token = it.trim('"')
+            if (attiva && collegato && schermo == null) {
+                if (token.isEmpty()) avvisa("Il PC non risponde") else mostraSchermo(token)
+            }
+        }
+    }
+
+    private fun mostraSchermo(token: String) {
+        val nuovo = Schermo(this, ponte ?: return, token) { motivo ->
+            chiudiSchermo()
+            motivo?.let(::avvisa)
+        }
+        schermo = nuovo
+        pagina.visibility = View.INVISIBLE
+        pagina.onPause() // nascosta continuerebbe a ridisegnarsi; il collegamento col PC resta
+        radice.addView(nuovo)
+        // Il monitor è orizzontale: in verticale resterebbe un francobollo.
+        val scelto = orientamenti[orientamentoScelto()].second
+        if (scelto == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT ||
+            scelto == ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
+        ) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+    }
+
+    private fun chiudiSchermo() {
+        val aperto = schermo ?: return
+        schermo = null
+        aperto.chiudi()
+        radice.removeView(aperto)
+        if (davanti) pagina.onResume()
+        pagina.visibility = View.VISIBLE
+        requestedOrientation = orientamenti[orientamentoScelto()].second
+        schermoIntero()
+    }
+
+    private fun avvisa(testo: String) = Toast.makeText(this, testo, Toast.LENGTH_LONG).show()
 
     // --- Menu ---
 
@@ -396,6 +467,7 @@ class MainActivity : Activity() {
 
     private fun mostraMenu() = finestra("Pulsantiera") {
         val voci = listOf(
+            "Secondo schermo (prova)" to ::apriSchermo,
             "Orientamento" to ::scegliOrientamento,
             "Ricarica" to { pagina.loadUrl(PC) },
             "Spegni lo schermo" to ::spegniSchermo,

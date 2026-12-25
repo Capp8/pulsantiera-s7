@@ -9,6 +9,7 @@ solo dopo il primo pezzo cifrato con la chiave giusta: chi si finge il telefono 
 import asyncio
 import secrets
 import socket
+import weakref
 
 from . import cifra
 
@@ -22,6 +23,8 @@ class Tunnel:
         self._server = (host, porta)
         self._attese: list[asyncio.Task] = []
         self._unioni: set[asyncio.Task] = set()
+        self._aperti: weakref.WeakSet[asyncio.StreamWriter] = weakref.WeakSet()
+        self._riposo = False
 
     def usa(self, indirizzo: tuple[str, int] | None, segreto: bytes = b"") -> None:
         """Passa a un altro indirizzo del telefono, o a nessuno. Nel ciclo di asyncio."""
@@ -33,13 +36,21 @@ class Tunnel:
             else []
         )
 
+    def riposa(self, riposo: bool) -> None:
+        """A schermo spento i canali si controllano di rado: ogni controllo sveglia il telefono."""
+        if riposo != self._riposo:
+            self._riposo = riposo
+            for scrittore in self._aperti:
+                _segnala_se_cade(scrittore, riposo)
+
     async def _tieni_pronto(self, indirizzo: tuple[str, int], segreto: bytes) -> None:
         while True:
             scrittore = None
             svegliato = False
             try:
                 lettore, scrittore = await asyncio.wait_for(asyncio.open_connection(*indirizzo), ATTESA)
-                _segnala_se_cade(scrittore)
+                self._aperti.add(scrittore)
+                _segnala_se_cade(scrittore, self._riposo)
                 svegliato = await lettore.read(1) == SVEGLIA
                 if svegliato:
                     unione = asyncio.create_task(self._unisci(lettore, scrittore, segreto))
@@ -81,13 +92,16 @@ class Tunnel:
                 al_server.close()
 
 
-def _segnala_se_cade(scrittore: asyncio.StreamWriter) -> None:
+def _segnala_se_cade(scrittore: asyncio.StreamWriter, riposo: bool) -> None:
     """Via Wi-Fi un telefono che sparisce non saluta: così Windows se ne accorge in 10 secondi."""
     presa = scrittore.get_extra_info("socket")
-    presa.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
-    presa.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, 4)
-    presa.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, 2)
-    presa.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPCNT, 3)
+    try:
+        presa.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        presa.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, 60 if riposo else 4)
+        presa.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, 2)
+        presa.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPCNT, 3)
+    except OSError:  # appena chiuso
+        pass
 
 
 async def _cifra(lettore, verso: cifra.Verso, scrittore) -> None:

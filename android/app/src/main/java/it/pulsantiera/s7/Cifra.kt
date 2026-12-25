@@ -30,18 +30,27 @@ object Cifra {
 
     private val portachiavi by lazy { KeyStore.getInstance("AndroidKeyStore").apply { load(null) } }
 
-    fun salva(chiave: ByteArray) = portachiavi.setEntry(
-        NOME,
-        KeyStore.SecretKeyEntry(SecretKeySpec(chiave, FIRMA)),
-        KeyProtection.Builder(KeyProperties.PURPOSE_SIGN).build(),
-    )
+    // Solo il riferimento alla chiave: chiederlo ogni volta al portachiavi è lento.
+    @Volatile private var segreto: SecretKey? = null
 
-    fun casuale() = ByteArray(CASUALE).also { SecureRandom().nextBytes(it) }
+    fun salva(chiave: ByteArray) {
+        portachiavi.setEntry(
+            NOME,
+            KeyStore.SecretKeyEntry(SecretKeySpec(chiave, FIRMA)),
+            KeyProtection.Builder(KeyProperties.PURPOSE_SIGN).build(),
+        )
+        segreto = null
+    }
+
+    private val sorte = SecureRandom()
+
+    fun casuale() = ByteArray(CASUALE).also { sorte.nextBytes(it) }
 
     /** (verso il PC, dal PC) per un canale, o null se il telefono non è ancora abbinato. */
     fun versi(mio: ByteArray, suo: ByteArray): Pair<Verso, Verso>? {
-        val segreto = portachiavi.getKey(NOME, null) as? SecretKey ?: return null
-        val firma = Mac.getInstance(FIRMA).apply { init(segreto) }
+        val chiaveComune = segreto ?: portachiavi.getKey(NOME, null) as? SecretKey ?: return null
+        segreto = chiaveComune
+        val firma = Mac.getInstance(FIRMA).apply { init(chiaveComune) }
         fun chiave(nome: String) = firma.doFinal(nome.toByteArray() + mio + suo)
         return Verso(chiave("telefono")) to Verso(chiave("pc"))
     }
