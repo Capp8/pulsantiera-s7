@@ -26,6 +26,7 @@
   <a href="#-screenshots">Screenshots</a> ·
   <a href="#-installation">Installation</a> ·
   <a href="#-customizing">Customizing</a> ·
+  <a href="#-experimental">Experimental</a> ·
   <a href="#-security-and-privacy">Security</a> ·
   <a href="#-troubleshooting">Troubleshooting</a> ·
   <a href="#-license">License</a>
@@ -60,6 +61,7 @@ No account, no cloud, no ads: phone and PC talk to each other directly.
 | **Volumes** | One slider for each app that is playing sound |
 | **Monitor** | CPU and graphics card load, free RAM, watts and temperatures, constantly updated |
 | **System** | Lock, suspend, restart or shut down the PC, always with a confirmation |
+| **Second screen** | The phone shows the PC's second monitor and you control it with your fingers ([experimental](#-experimental)) |
 | **Appearance** | Portrait, landscape or automatic, a choice of colors, black background for AMOLED screens |
 
 <table>
@@ -254,6 +256,52 @@ If you use Claude Code on the PC, a page on the phone can show you when it has f
 
 ---
 
+## 🧪 Experimental
+
+These additions work, but they are recent. The ready-made app in the `app` folder is still version 1.1 and **does not include them**: to get them you need to build the app, as explained at the end of this section.
+
+### Touch second screen
+
+The phone shows the PC's second monitor in full screen, cursor included, and your touches reach Windows as if they came from a real touchscreen.
+
+1. Connect a second monitor to the PC, with the display **extended**, not duplicated.
+2. On the phone press **Back** → **Secondo schermo (prova)** ("Second screen (trial)").
+3. To leave, press **Back** again.
+
+On the Galaxy S7 it runs at 30 frames per second, with a delay of just over 60 milliseconds, both over cable and over Wi-Fi. Sound stays on the PC.
+
+It shows a monitor you already have: it does not add a new one to Windows. With moving images the phone works quite hard, so keep it charging if you use this for long.
+
+To turn it off, write this in `config.yaml` (*secondo schermo* means "second screen"):
+
+```yaml
+secondo_schermo: false
+```
+
+### Lighter, better protected app
+
+- **It uses less power.** It only receives the data for the page you are looking at. With the screen off it almost stops, but Claude Code notifications still arrive.
+- **It responds sooner.** The click starts as soon as you touch the trackpad, and the page opens in less than half the time.
+- **It recovers by itself** if the PC freezes or the page crashes.
+- **It limits strangers.** Without the cable it accepts connections only over Wi-Fi and in limited numbers, and those from your PC come first.
+- **It does not learn what you type.** The Android keyboard is asked not to remember the text.
+
+### How to get it
+
+You need **JDK 17** and **Android SDK 34**. With the cable connected, from the `android` folder:
+
+```powershell
+.\gradlew assembleDebug
+```
+
+```powershell
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+If it answers `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the signature differs from that of the app already installed: [uninstall it](#uninstalling) from the phone and repeat the command. Then close and restart Pulsantiera with the cable connected: the key is exchanged again.
+
+---
+
 ## 🔒 Security and privacy
 
 Whoever controls Pulsantiera controls the PC, so the door is closed to everyone else.
@@ -270,12 +318,13 @@ flowchart TB
 - **The key only travels over the cable.** 256 random bits, stored on the phone in the Android keystore. Pairing is impossible without the cable and authorized debugging.
 - **Traffic is encrypted and verified** in both directions, with different keys for each connection. Anyone on the same network cannot read it, change it or pretend to be the phone.
 - **Other apps on the phone are kept out**, because they do not have the page's pass.
-- **The phone only sends the name of a button**, never a command. Every new button is checked by the PC.
+- **For buttons, the phone only sends the name**, never a command. Every new button is checked by the PC. Mouse, keyboard and second screen send movements, keys and touches.
 - **No data leaves your home.** The PC uses the Internet only to download, once, the icons of the websites you add.
 
 Good to know:
 
 - Pulsantiera also works while the phone is locked: **whoever is holding it can use the PC**. Do not carry it around while connected.
+- While the second screen is open, anyone looking at the phone sees **everything on the second monitor**. If you do not need it, turn it off with `secondo_schermo: false`.
 - USB debugging stays on. Authorize only your own computers.
 - Keep the folder somewhere only your own programs can write to, for example in `C:\`: what it contains starts along with Windows.
 - `wifi.json`, `claude.json` and `config.yaml` are personal. Git ignores them: do not share them.
@@ -290,6 +339,9 @@ Good to know:
 | It does not connect over Wi-Fi | Connect the cable for thirty seconds: the phone's address may have changed |
 | «Finestra di amministratore» ("Administrator window") | Windows does not accept simulated clicks and keys in windows running as administrator |
 | Shortcuts that do nothing | Start it with `uv run --isolated`: on some drives Windows reduces the program's privileges |
+| **Secondo schermo** ("Second screen") is not in the menu | The ready-made app does not include it yet: see [Experimental](#-experimental) |
+| «Al PC non è collegato un secondo monitor» ("No second monitor is connected to the PC") | Connect one, then press `Win+P` and choose **Extend** |
+| «Il PC non riesce a mandare lo schermo» ("The PC cannot send the screen") | Unlock the PC and open the second screen again |
 | You want to leave the app | **Back** button → **Schermata Home di Android** ("Android home screen") or **Impostazioni di Android** ("Android settings") |
 
 The automatic start log is in `registro.log`.
@@ -329,7 +381,7 @@ The app, with **JDK 17** and **Android SDK 34**, from the `android` folder:
 | `pulsantiera/` | The PC program, in Python (FastAPI, WebSocket) |
 | `pulsantiera/pagina/` | The interface in HTML, CSS and JavaScript, with no framework |
 | `app/` | The phone app, already built |
-| `android/` | The app's Kotlin source: full screen, encrypted bridge, turning the screen on and off |
+| `android/` | The app's Kotlin source: full screen, encrypted bridge, second screen, turning the screen on and off |
 | `test/` | Automated tests |
 
 ## 📄 License

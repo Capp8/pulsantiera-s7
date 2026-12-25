@@ -26,6 +26,7 @@
   <a href="#-schermate">Schermate</a> ·
   <a href="#-installazione">Installazione</a> ·
   <a href="#-personalizzare">Personalizzare</a> ·
+  <a href="#-in-prova">In prova</a> ·
   <a href="#-sicurezza-e-privacy">Sicurezza</a> ·
   <a href="#-problemi-frequenti">Problemi frequenti</a> ·
   <a href="#-licenza">Licenza</a>
@@ -58,6 +59,7 @@ Niente account, niente cloud e niente pubblicità: telefono e PC si parlano dire
 | **Volumi** | Un cursore per ogni programma che sta suonando |
 | **Monitor** | Carico di CPU e scheda video, RAM libera, watt e temperature, aggiornati di continuo |
 | **Sistema** | Blocca, sospendi, riavvia o spegni il PC, sempre con conferma |
+| **Secondo schermo** | Il telefono mostra il secondo monitor del PC e lo comandi con le dita ([in prova](#-in-prova)) |
 | **Aspetto** | Verticale, orizzontale o automatico, colore a scelta, sfondo nero per schermi AMOLED |
 
 <table>
@@ -252,6 +254,52 @@ Se usi Claude Code sul PC, una pagina del telefono può mostrarti quando ha fini
 
 ---
 
+## 🧪 In prova
+
+Queste novità funzionano, ma sono recenti. L'app già pronta nella cartella `app` è ancora la versione 1.1 e **non le contiene**: per averle va compilata, come spiegato in fondo a questa sezione.
+
+### Secondo schermo touch
+
+Il telefono mostra a tutto schermo il secondo monitor del PC, cursore compreso, e i tuoi tocchi arrivano a Windows come da un vero schermo touch.
+
+1. Collega al PC un secondo monitor, con lo schermo **esteso** e non duplicato.
+2. Sul telefono premi il tasto **Indietro** → **Secondo schermo (prova)**.
+3. Per uscire premi di nuovo **Indietro**.
+
+Sul Galaxy S7 va a 30 immagini al secondo, con poco più di 60 millesimi di secondo di ritardo, via cavo e via Wi-Fi. L'audio resta sul PC.
+
+Mostra un monitor che c'è già: non ne aggiunge uno nuovo a Windows. Con immagini in movimento il telefono lavora parecchio, quindi per usarlo a lungo tienilo in carica.
+
+Per disattivarlo scrivi in `config.yaml`:
+
+```yaml
+secondo_schermo: false
+```
+
+### App più leggera e più protetta
+
+- **Consuma meno.** Riceve solo i dati della pagina che stai guardando. A schermo spento si ferma quasi del tutto, ma gli avvisi di Claude Code arrivano lo stesso.
+- **Risponde prima.** Il clic parte appena tocchi il trackpad e la pagina si apre in meno di metà tempo.
+- **Si riprende da sola** se il PC si blocca o se la pagina va in errore.
+- **Limita gli estranei.** Accetta collegamenti senza cavo solo dal Wi-Fi, in numero limitato, e quelli del tuo PC hanno la precedenza.
+- **Non impara quello che scrivi.** Alla tastiera di Android viene chiesto di non memorizzare il testo.
+
+### Come averla
+
+Servono **JDK 17** e **Android SDK 34**. Con il cavo collegato, dalla cartella `android`:
+
+```powershell
+.\gradlew assembleDebug
+```
+
+```powershell
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+Se risponde `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, la firma è diversa da quella dell'app già installata: [disinstallala](#disinstallare) dal telefono e ripeti il comando. Poi chiudi e riavvia la pulsantiera con il cavo collegato: la chiave viene scambiata di nuovo.
+
+---
+
 ## 🔒 Sicurezza e privacy
 
 Chi controlla la pulsantiera controlla il PC, quindi la porta è chiusa per tutti gli altri.
@@ -268,12 +316,13 @@ flowchart TB
 - **La chiave passa solo dal cavo.** 256 bit casuali, conservati sul telefono nel portachiavi di Android. Senza cavo e debug autorizzato non ci si abbina.
 - **Traffico cifrato e verificato** in entrambe le direzioni, con chiavi diverse per ogni collegamento. Chi è sulla stessa rete non legge, non modifica e non può fingersi il telefono.
 - **Le altre app del telefono restano fuori**, perché non hanno il lasciapassare della pagina.
-- **Il telefono manda solo il nome di un pulsante**, mai un comando. Ogni pulsante nuovo viene controllato dal PC.
+- **Per i pulsanti il telefono manda solo il nome**, mai un comando. Ogni pulsante nuovo viene controllato dal PC. Mouse, tastiera e secondo schermo mandano movimenti, tasti e tocchi.
 - **Nessun dato esce di casa.** Il PC usa Internet solo per scaricare una volta l'icona dei siti che aggiungi.
 
 Da sapere:
 
 - La pulsantiera funziona anche con il telefono bloccato: **chi lo ha in mano può usare il PC**. Non portarlo in giro collegato.
+- Con il secondo schermo aperto, chi guarda il telefono vede **tutto quello che c'è sul secondo monitor**. Se non ti serve, disattivalo con `secondo_schermo: false`.
 - Il debug USB resta acceso. Autorizza solo i tuoi computer.
 - Tieni la cartella in un posto dove possono scrivere solo i tuoi programmi, per esempio in `C:\`: quello che contiene parte insieme a Windows.
 - `wifi.json`, `claude.json` e `config.yaml` sono personali. Git li ignora: non condividerli.
@@ -288,6 +337,9 @@ Da sapere:
 | Via Wi-Fi non si collega | Ricollega il cavo per trenta secondi: l'indirizzo del telefono potrebbe essere cambiato |
 | «Finestra di amministratore» | Windows non accetta clic e tasti simulati nelle finestre avviate come amministratore |
 | Scorciatoie che non fanno nulla | Avvia con `uv run --isolated`: da certi dischi Windows riduce i privilegi del programma |
+| **Secondo schermo** non c'è nel menu | L'app pronta non lo contiene ancora: vedi [In prova](#-in-prova) |
+| «Al PC non è collegato un secondo monitor» | Collegane uno, poi premi `Win+P` e scegli **Estendi** |
+| «Il PC non riesce a mandare lo schermo» | Sblocca il PC e riapri il secondo schermo |
 | Vuoi uscire dall'app | Tasto **Indietro** → **Schermata Home di Android** oppure **Impostazioni di Android** |
 
 Il registro dell'avvio automatico è in `registro.log`.
@@ -327,7 +379,7 @@ L'app, con **JDK 17** e **Android SDK 34**, dalla cartella `android`:
 | `pulsantiera/` | Programma per il PC, in Python (FastAPI, WebSocket) |
 | `pulsantiera/pagina/` | Interfaccia in HTML, CSS e JavaScript, senza framework |
 | `app/` | App per il telefono, già compilata |
-| `android/` | Sorgenti dell'app in Kotlin: schermo intero, ponte cifrato, accensione e spegnimento dello schermo |
+| `android/` | Sorgenti dell'app in Kotlin: schermo intero, ponte cifrato, secondo schermo, accensione e spegnimento dello schermo |
 | `test/` | Test automatici |
 
 ## 📄 Licenza
