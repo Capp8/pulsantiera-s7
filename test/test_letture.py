@@ -5,7 +5,7 @@ import pytest
 
 from pulsantiera import server, temperature
 from pulsantiera import telefono as modulo
-from pulsantiera.configurazione import ICONE, ErroreConfig, carica
+from pulsantiera.configurazione import ICONE, TIPI, ErroreConfig, carica
 from pulsantiera.telefono import Telefono
 
 
@@ -40,6 +40,23 @@ def test_soglie(gradi, stato):
 def test_icone_uguali_fra_pagina_e_configurazione():
     disegni = (server.CARTELLA / "icone.js").read_text(encoding="utf-8")
     assert set(re.findall(r"^  (\w+): \['#", disegni, re.M)) == ICONE
+
+
+def test_icone_e_pagine_della_guida_esistono():
+    guida = (server.CARTELLA / "guida.js").read_text(encoding="utf-8")
+    icone = re.findall(r"icona: '(\w+)'", guida)
+    assert len(icone) == guida.count("titolo: '")
+    assert set(icone) <= ICONE
+    assert set(re.findall(r"(?:apriPagina|indicePagina)\('(\w+)'\)", guida)) <= TIPI.keys()
+
+
+def test_il_sito_ha_le_stesse_guide_e_domande_dell_app():
+    guida = (server.CARTELLA / "guida.js").read_text(encoding="utf-8")
+    sito = (server.CARTELLA.parents[1] / "docs" / "index.html").read_text(encoding="utf-8")
+    titoli = re.findall(r"titolo: '(.+?)',", guida)
+    domande = re.findall(r"^  \['(.+?)',", guida.split("DOMANDE")[1], re.M)
+    assert len(titoli) > 5 and len(domande) > 5
+    assert not [voce for voce in titoli + domande if f"<span>{voce}</span>" not in sito]
 
 
 @pytest.mark.parametrize(

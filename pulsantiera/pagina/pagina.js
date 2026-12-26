@@ -683,6 +683,7 @@ function foglioAltro() {
         .lastChild.appendChild(crea('span', 'spiega', copia ? 'Vedi e tocchi lo stesso monitor' : 'Spazio in più per le finestre'));
     });
     trova('foglio').className = 'largo';
+    nelTitolo(bottone('piccolo', 'Guida', () => { vibra(); foglioGuida(); }));
     nelTitolo(bottone('piccolo', 'Riordina', () => { vibra(); foglioOrdine(); }));
   });
 }

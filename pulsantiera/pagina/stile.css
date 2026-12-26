@@ -523,6 +523,29 @@ select.campo { -webkit-appearance: none; appearance: none; }
 .proposte button:active { background: var(--bordo); }
 .corpo-foglio h3 { margin-top: 20px; font-size: 13px; font-weight: 500; color: var(--accento); }
 
+/* Guida: righe che si aprono al tocco. */
+.apribili { margin-top: 4px; }
+.apribile { border-top: 1px solid var(--alto); }
+.apribile:first-child { border-top: 0; }
+.apribile summary { display: flex; align-items: center; min-height: 56px; padding: 8px 0; list-style: none; outline: none; }
+.apribile summary::-webkit-details-marker { display: none; }
+.apribile summary:active { color: var(--accento); }
+.apribile .icona { flex: none; width: 40px; height: 40px; margin-right: 14px; padding: 9px; border-radius: 12px; }
+.apribile .icona svg { width: 22px; height: 22px; }
+.apribile .nome-voce { flex: 1; min-width: 0; white-space: normal; line-height: 20px; }
+.apribile .segno { flex: none; width: 22px; height: 22px; margin-left: 12px; color: var(--tenue); transition: transform var(--rapido); }
+.apribile[open] .segno { transform: rotate(180deg); }
+.apribile p, .apribile li { line-height: 21px; color: #d5deea; }
+.apribile p { padding-bottom: 16px; }
+.apribile ol { padding: 0 0 6px; list-style: none; counter-reset: passo; }
+.apribile li { position: relative; min-height: 26px; margin-bottom: 10px; padding: 2px 0 0 38px; counter-increment: passo; }
+.apribile li::before {
+  content: counter(passo); position: absolute; top: 0; left: 0; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accento-tenue); font-size: 13px; line-height: 26px; font-weight: 500; text-align: center; color: var(--testo);
+}
+.apribile .spiega { padding: 0 0 12px 38px; color: var(--tenue); }
+.apribile .piccolo { margin: 0 0 16px 38px; }
+
 /* Le pagine che non stanno nella barra. */
 .mosaico { display: grid; grid-gap: 10px; grid-template-columns: repeat(3, 1fr); }
 @media (orientation: landscape) { .mosaico { grid-template-columns: repeat(5, 1fr); } }

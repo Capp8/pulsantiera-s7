@@ -139,8 +139,8 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setTextColor(getColor(R.color.tenue))
         }
-        accendi = Button(this).apply {
-            text = getString(R.string.accendi)
+        fun pulsante(nome: Int, azione: () -> Unit) = Button(this).apply {
+            text = getString(nome)
             textSize = 16f
             isAllCaps = false
             stateListAnimator = null
@@ -151,16 +151,19 @@ class MainActivity : Activity() {
                 setStroke(dp.toInt(), getColor(R.color.bordo))
             }
             setPadding((28 * dp).toInt(), 0, (28 * dp).toInt(), 0)
-            setOnClickListener { accendiPc() }
+            setOnClickListener { azione() }
         }
+        accendi = pulsante(R.string.accendi, ::accendiPc)
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setBackgroundColor(getColor(R.color.sfondo))
             addView(scritta)
-            addView(accendi, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, (54 * dp).toInt(),
-            ).apply { topMargin = (28 * dp).toInt() })
+            for ((posto, tasto) in listOf(accendi, pulsante(R.string.aiuto_titolo, ::mostraAiuto)).withIndex()) {
+                addView(tasto, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, (54 * dp).toInt(),
+                ).apply { topMargin = ((if (posto == 0) 28 else 12) * dp).toInt() })
+            }
             setOnClickListener { mostraMenu() }
             mostraAccendi()
         }
@@ -264,6 +267,7 @@ class MainActivity : Activity() {
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 pagina.loadUrl(PC)
                 if (ritorno) {
+                    finestraMenu?.dismiss() // l'aiuto non serve più
                     accendiSchermo()
                     togliBlocco()
                 }
@@ -469,6 +473,12 @@ class MainActivity : Activity() {
             setOnDismissListener { schermoIntero() }
             show()
         }
+    }
+
+    /** A PC spento la guida non c'è, perché le pagine arrivano da lì: queste righe stanno nell'app. */
+    private fun mostraAiuto() = finestra(getString(R.string.aiuto_titolo)) {
+        setMessage(R.string.aiuto)
+        setPositiveButton(R.string.chiudi, null)
     }
 
     private fun mostraMenu() = finestra("Pulsantiera") {

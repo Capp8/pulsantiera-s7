@@ -12,8 +12,8 @@ android {
         applicationId = "it.pulsantiera.s7"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
     buildTypes {
         // L'app si installa così com'è: nessuno deve poterla aprire con un debugger.

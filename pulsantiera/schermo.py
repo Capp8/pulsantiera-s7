@@ -195,6 +195,9 @@ async def _mostra(ws: WebSocket, nome: str) -> None:
     finally:
         for lavoro in lavori:
             lavoro.cancel()
-        await asyncio.gather(*lavori, return_exceptions=True)
-        sessione._tocca(sessione.tocco.rilascia)
-        log.info("schermo: chiuso")
+        try:
+            # Non gather: se nel frattempo viene interrotto anche questo, ne cambierebbe l'interruzione.
+            await asyncio.wait(lavori)
+        finally:
+            sessione._tocca(sessione.tocco.rilascia)
+            log.info("schermo: chiuso")

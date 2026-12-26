@@ -54,6 +54,7 @@ FILE_PAGINA = {
     "impostazioni.js": "text/javascript",
     "modifica.js": "text/javascript",
     "claude.js": "text/javascript",
+    "guida.js": "text/javascript",
     "pagina.js": "text/javascript",
 }
 # La pagina usa solo i suoi file. Nessun sito può incorniciarla e rubare i clic.

@@ -76,6 +76,7 @@ var SEGNI = {
   maiuscole: '<path d="M12 4 4.5 12H8.5v7h7v-7h4z"/>',
   cancella: '<path d="M8.5 5.5H20a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H8.5L2.5 12z"/><path d="m11.5 9.5 5 5M16.5 9.5l-5 5"/>',
   invio: '<path d="M20 5.5v6a2.5 2.5 0 0 1-2.5 2.5H4.5M9 9.5 4.5 14 9 18.5"/>',
+  sotto: '<path d="m6 9 6 6 6-6"/>',
   su: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   giu: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   win: '<path d="M4 6.3 11 5.3v6.2H4zM13 5l7-1v7.5h-7zM4 13h7v6.2l-7-1zM13 13h7v7.5l-7-1z" fill="currentColor" stroke="none"/>',

@@ -2,6 +2,9 @@
 <resources>
     <string name="nome">Pulsantiera</string>
     <string name="attesa">In attesa del PC…\n\nTocca lo schermo per il menu</string>
+    <string name="aiuto_titolo">Non si collega?</string>
+    <string name="aiuto">1. Controlla che il PC sia acceso e che tu abbia già fatto l\'accesso a Windows.\n\n2. Sul PC, vicino all\'orologio, deve esserci l\'icona della pulsantiera. Se manca, avvia la pulsantiera.\n\n3. Con il cavo: staccalo e riattaccalo. Se il telefono chiede di consentire il debug USB, accetta.\n\n4. Senza cavo: telefono e PC devono essere sulla stessa rete. Se non basta, ricollega il cavo per trenta secondi.\n\nQuando il PC risponde, il telefono si ricollega da solo. Le altre guide sono in Altro, alla voce Guida.</string>
+    <string name="chiudi">Chiudi</string>
     <string name="accendi">Accendi il PC</string>
     <string name="accensione">Segnale inviato.\n\nSe il PC lo permette, si accende fra poco</string>
     <string name="senza_rete">Il telefono non è collegato alla rete di casa</string>

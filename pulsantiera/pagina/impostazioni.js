@@ -126,6 +126,9 @@ function scelta(gruppo, nome, valori, attuale, scegli) {
 COSTRUISCI.impostazioni = (pagina) => {
   const T = window.Telefono;
 
+  const aiuto = gruppo(pagina, 'Aiuto');
+  voce(aiuto, 'Guide e domande frequenti', bottone('piccolo', 'Apri', () => { vibra(); foglioGuida(); }));
+
   const aspetto = gruppo(pagina, 'Aspetto');
   const campioni = crea('div', 'campioni');
   Object.keys(COLORI).forEach((nome) => {
