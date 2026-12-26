@@ -1,4 +1,4 @@
-"""Modifiche a config.yaml fatte dal telefono: ordine dei tasti, tasti nuovi e cartelle.
+"""Modifiche a config.yaml fatte dal telefono: ordine delle pagine e dei tasti, tasti nuovi e cartelle.
 
 Il telefono sceglie fra i programmi installati, le azioni di PRONTE, le scorciatoie da
 tastiera e i siti da aprire in Chrome. I comandi liberi si scrivono solo sul PC. I commenti del file restano al loro posto.
@@ -117,6 +117,15 @@ def _ordina(dati, richiesta: dict, _) -> None:
         elenco[i] = per_id[id_]
 
 
+def _ordina_pagine(dati, richiesta: dict, _) -> None:
+    """Le prime pagine sono quelle nella barra del telefono, le altre stanno in "Altro"."""
+    pagine, ids = dati["pagine"], richiesta.get("ids")
+    if not isinstance(ids, list) or sorted(map(str, ids)) != sorted(pagine):
+        raise ErroreConfig("Le voci sono cambiate nel frattempo, riprova")
+    for id_ in ids:
+        pagine.move_to_end(id_)
+
+
 def _sposta(dati, richiesta: dict, _) -> None:
     elenco, i = _trova(dati, richiesta.get("id"))
     arrivo = _contenitore(dati, richiesta)
@@ -215,7 +224,7 @@ def _elimina(dati, richiesta: dict, _) -> None:
 
 
 OPERAZIONI = {
-    "ordina": _ordina, "sposta": _sposta, "raggruppa": _raggruppa,
+    "ordina": _ordina, "ordina_pagine": _ordina_pagine, "sposta": _sposta, "raggruppa": _raggruppa,
     "crea": _crea, "cambia": _cambia, "elimina": _elimina,
 }  # fmt: skip
 

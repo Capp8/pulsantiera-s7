@@ -1,4 +1,4 @@
-"""Secondo schermo (prototipo): manda al telefono il secondo monitor e ne riceve i tocchi.
+"""Gli schermi del PC sul telefono: manda un monitor e ne riceve i tocchi.
 
 Verso il telefono: un messaggio con la misura, poi un fotogramma H.264 per messaggio, con
 davanti il suo numero. Dal telefono: "preso" (entrato nel decodificatore), "visto" (mostrato)
@@ -15,8 +15,9 @@ from contextlib import suppress
 
 from fastapi import WebSocket, WebSocketDisconnect
 
+from . import schermo_virtuale
 from .h264 import Codificatore
-from .schermo_windows import Foto, secondo_monitor
+from .schermo_windows import Foto, monitor_collegati
 from .tocco import Tocco
 
 log = logging.getLogger("uvicorn.error")
@@ -25,6 +26,21 @@ FPS = 30
 IN_VOLO = 3  # fotogrammi mandati e non ancora presi dal telefono
 RIPETI = 3  # dopo l'ultimo cambiamento: il decodificatore può trattenere un fotogramma
 RESOCONTO = 5  # secondi fra una riga di misure e l'altra
+
+
+class Cambiato(OSError):
+    """Il monitor è stato staccato, spostato o ha cambiato misura: i tocchi finirebbero altrove."""
+
+
+COPIA, AGGIUNTIVO = "copia", "aggiuntivo"
+
+
+def schermi() -> dict[str, str]:
+    """Gli schermi che il telefono può mostrare: i monitor veri, da copiare, e per ultimo quello
+    aggiuntivo, che esiste solo per il telefono e c'è anche quando è spento."""
+    virtuale = schermo_virtuale.nome()
+    trovati = {nome: COPIA for nome in monitor_collegati() if nome != virtuale}
+    return trovati | {virtuale: AGGIUNTIVO} if virtuale else trovati
 
 
 class Sorgente:
@@ -53,8 +69,9 @@ class Sorgente:
 
 
 class Sessione:
-    def __init__(self, ws: WebSocket, riquadro: tuple[int, int, int, int]):
+    def __init__(self, ws: WebSocket, nome: str, riquadro: tuple[int, int, int, int]):
         self.ws = ws
+        self.nome = nome
         self.riquadro = riquadro
         self.tocco = Tocco(riquadro)
         self.numero = self.preso = 0
@@ -119,6 +136,11 @@ class Sessione:
             await asyncio.sleep(0.05)
             self._tocca(self.tocco.mantieni)
 
+    async def sorveglia(self) -> None:
+        while monitor_collegati().get(self.nome) == self.riquadro:
+            await asyncio.sleep(1)
+        raise Cambiato("gli schermi del PC sono cambiati")
+
     def _tocca(self, funzione, *valori) -> None:
         # Senza thread, come il mouse: dura microsecondi e l'ordine va rispettato.
         try:
@@ -127,15 +149,38 @@ class Sessione:
             log.warning("tocco: %s", errore)
 
 
-async def servi(ws: WebSocket) -> None:
-    riquadro = secondo_monitor()
-    if riquadro is None:
-        await ws.send_json({"avviso": "Al PC non è collegato un secondo monitor"})
+async def _rifiuta(ws: WebSocket, motivo: str) -> None:
+    # Il telefono può essersene già andato.
+    with suppress(WebSocketDisconnect, RuntimeError):
+        await ws.send_json({"avviso": motivo})
         await ws.close()
+
+
+async def servi(ws: WebSocket, quale: int) -> None:
+    """Lo schermo numero `quale`: 1 è il principale. Quello virtuale si accende solo qui."""
+    nomi = list(schermi())
+    if not 1 <= quale <= len(nomi):
+        await _rifiuta(ws, "Questo schermo non è collegato al PC")
+    elif nomi[quale - 1] != schermo_virtuale.nome():
+        await _mostra(ws, nomi[quale - 1])
+    else:
+        try:
+            async with schermo_virtuale.acceso() as nome:
+                await _mostra(ws, nome)
+        except OSError as errore:
+            log.warning("schermo virtuale: %s", errore)
+            await _rifiuta(ws, "Il PC non riesce ad accendere lo schermo aggiuntivo")
+
+
+async def _mostra(ws: WebSocket, nome: str) -> None:
+    riquadro = monitor_collegati().get(nome)
+    if riquadro is None:  # staccato in questo momento
+        await _rifiuta(ws, "Questo schermo non è collegato al PC")
         return
-    sessione = Sessione(ws, riquadro)
-    log.info("schermo: mando il monitor %dx%d", *riquadro[2:])
-    lavori = [asyncio.create_task(f()) for f in (sessione.manda, sessione.ricevi, sessione.mantieni)]
+    sessione = Sessione(ws, nome, riquadro)
+    log.info("schermo: mando %s, %dx%d", nome.lstrip("\\."), *riquadro[2:])
+    azioni = (sessione.manda, sessione.ricevi, sessione.mantieni, sessione.sorveglia)
+    lavori = [asyncio.create_task(azione()) for azione in azioni]
     try:
         finiti, _ = await asyncio.wait(lavori, return_when=asyncio.FIRST_COMPLETED)
         for lavoro in finiti:
@@ -143,9 +188,10 @@ async def servi(ws: WebSocket) -> None:
             if errore and not isinstance(errore, (WebSocketDisconnect, RuntimeError)):
                 log.warning("schermo: %s", errore)
                 # Sul telefono deve comparire il perché, non solo lo schermo che si chiude.
-                with suppress(WebSocketDisconnect, RuntimeError):
-                    await ws.send_json({"avviso": "Il PC non riesce a mandare lo schermo (è bloccato?)"})
-                    await ws.close()
+                if isinstance(errore, Cambiato):
+                    await _rifiuta(ws, "Gli schermi del PC sono cambiati: riapri quello che vuoi")
+                else:
+                    await _rifiuta(ws, "Il PC non riesce a mandare lo schermo (è bloccato?)")
     finally:
         for lavoro in lavori:
             lavoro.cancel()

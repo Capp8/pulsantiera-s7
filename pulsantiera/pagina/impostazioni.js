@@ -96,13 +96,14 @@ function cursore(gruppo, nome, opzione, testo) {
   const v = voce(gruppo, nome, valore);
   const c = crea('input');
   const mostra = () => {
-    valore.textContent = testo ? testo(opzioni[opzione]) : opzioni[opzione] + '%';
-    c.style.setProperty('--pieno', opzioni[opzione] + '%');
+    const ora = Number(c.value);
+    valore.textContent = testo ? testo(ora) : ora + '%';
+    c.style.setProperty('--pieno', ora + '%');
   };
   c.type = 'range'; c.min = 0; c.max = 100; c.step = 5;
   c.value = opzioni[opzione];
   c.setAttribute('aria-label', nome);
-  c.addEventListener('input', () => { cambia(opzione, Number(c.value)); mostra(); });
+  seguiCursore(c, mostra, () => cambia(opzione, Number(c.value)));
   v.classList.add('con-cursore');
   v.appendChild(c);
   mostra();
@@ -150,6 +151,8 @@ COSTRUISCI.impostazioni = (pagina) => {
   const pulsanti = gruppo(pagina, 'Pulsanti');
   voce(pulsanti, 'Riordina, aggiungi, crea cartelle',
     bottone('piccolo', 'Modifica', () => apriModifica()), 'Oppure tieni premuto un pulsante');
+  voce(pulsanti, 'Scegli le voci della barra',
+    bottone('piccolo', 'Riordina', () => { vibra(); foglioOrdine(); }), 'Oppure tieni premuta una voce della barra');
 
   const mouse = gruppo(pagina, 'Mouse');
   cursore(mouse, 'Velocità del puntatore', 'velocita');

@@ -1,4 +1,4 @@
-/* Modifica dei pulsanti dal telefono: ordine, pulsanti nuovi, cartelle.
+/* Modifica dei pulsanti dal telefono: ordine, pulsanti nuovi, cartelle, voci della barra.
    Il PC controlla ogni richiesta e salva in config.yaml. */
 'use strict';
 
@@ -207,6 +207,122 @@ function lascia(e) {
 document.addEventListener('pointermove', muoviPresa);
 document.addEventListener('pointerup', lascia);
 document.addEventListener('pointercancel', lascia);
+
+/* --- Voci della barra e di "Altro" --- */
+
+/* Due voci si scambiano di posto: trascinando una sull'altra, o toccandole una dopo l'altra. Lo scambio
+   lascia ferme tutte le altre, così nessuna esce dalla barra senza che lo si voglia. */
+function foglioOrdine() {
+  let ids = [], scelta = null, mano = null, trascinata = false;
+
+  apriFoglio('Riordina', (corpo) => {
+    corpo.appendChild(crea('p', 'spiega', 'Trascina una voce su un\'altra, o toccale entrambe, per scambiarle.'));
+    const zone = crea('div', 'zone');
+    corpo.appendChild(zone);
+
+    const scambia = (a, b) => {
+      const i = ids.indexOf(a), j = ids.indexOf(b);
+      ids[i] = b;
+      ids[j] = a;
+      vibra(20);
+      disegna();
+      chiediModifica({ cosa: 'ordina_pagine', ids: ids });
+    };
+
+    const mira = (e) => {
+      const t = mano.tessera;
+      t.style.pointerEvents = 'none';
+      const sotto = document.elementFromPoint(e.clientX, e.clientY);
+      t.style.pointerEvents = '';
+      const nuova = sotto && sotto.closest('.zone .tessera');
+      if (nuova === mano.sopra) return;
+      if (mano.sopra) mano.sopra.classList.remove('sopra');
+      mano.sopra = nuova;
+      if (nuova) { nuova.classList.add('sopra'); vibra(10); }
+    };
+
+    const lascia = (e) => {
+      if (!mano || e.pointerId !== mano.id) return;
+      const m = mano;
+      mano = null;
+      m.tessera.classList.remove('in-mano');
+      m.tessera.style.transform = '';
+      if (m.sopra) m.sopra.classList.remove('sopra');
+      if (m.sopra && e.type === 'pointerup') scambia(m.tessera.dataset.id, m.sopra.dataset.id);
+      else if (m.mosso) aggiorna(); // intanto il PC può aver cambiato le pagine
+    };
+
+    const voceOrdine = (p) => {
+      const t = creaTessera(nomeBreve(p.nome), p.icona, p.id === scelta ? ' scelto' : '');
+      t.setAttribute('aria-label', p.nome);
+      t.dataset.id = p.id;
+      t.setAttribute('aria-pressed', p.id === scelta);
+      t.addEventListener('pointerdown', (e) => {
+        if (mano) return;
+        trascinata = false;
+        // Se il foglio scorre, un movimento rapido lo fa scorrere: per prendere la voce si aspetta un istante.
+        const m = mano = { tessera: t, id: e.pointerId, x: e.clientX, y: e.clientY, mosso: false, sopra: null,
+          pronta: corpo.scrollHeight <= corpo.clientHeight };
+        setTimeout(() => { if (mano === m && !m.pronta) { m.pronta = true; vibra(); } }, 180);
+        t.setPointerCapture(e.pointerId);
+      });
+      t.addEventListener('pointermove', (e) => {
+        if (!mano || e.pointerId !== mano.id) return;
+        const dx = e.clientX - mano.x, dy = e.clientY - mano.y;
+        if (!mano.mosso) {
+          if (Math.hypot(dx, dy) < 8) return;
+          if (!mano.pronta) { mano = null; return; }
+          mano.mosso = trascinata = true;
+          t.classList.add('in-mano');
+        }
+        t.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.06)';
+        mira(e);
+      });
+      t.addEventListener('pointerup', lascia);
+      t.addEventListener('pointercancel', lascia);
+      t.addEventListener('click', () => {
+        if (trascinata) return;
+        if (scelta && scelta !== p.id) {
+          const altra = scelta;
+          scelta = null;
+          scambia(altra, p.id);
+          return;
+        }
+        scelta = scelta ? null : p.id;
+        vibra();
+        disegna();
+      });
+      return t;
+    };
+
+    const disegna = () => {
+      const quante = inBarra().length;
+      zone.textContent = '';
+      [['Nella barra', ids.slice(0, quante)], ['In Altro', ids.slice(quante)]].forEach(([titolo, sue]) => {
+        if (!sue.length) return;
+        const zona = crea('section', 'zona');
+        zona.appendChild(crea('h3', '', titolo));
+        const mosaico = crea('div', 'mosaico');
+        sue.forEach((id) => mosaico.appendChild(voceOrdine(vista.pagine.find((p) => p.id === id))));
+        zona.appendChild(mosaico);
+        zone.appendChild(zona);
+      });
+    };
+
+    const aggiorna = () => {
+      if (mano) return;
+      ids = vista.pagine.map((p) => p.id);
+      if (ids.indexOf(scelta) < 0) scelta = null;
+      disegna();
+    };
+
+    corpo.addEventListener('touchmove', (e) => {
+      if (mano && (mano.pronta || mano.mosso) && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    aggiorna();
+    vista.ordine = aggiorna; // il PC conferma mandando le pagine nel nuovo ordine
+  }, () => { vista.ordine = null; });
+}
 
 /* --- Fogli --- */
 

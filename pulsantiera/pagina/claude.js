@@ -87,7 +87,7 @@ function disegnaClaude(pagina) {
     zona.appendChild(riga1);
   });
   if (!claude.avvisi.length && !claude.domanda) {
-    zona.appendChild(crea('p', 'vuota', 'Nessun avviso. Qui arrivano quando Claude finisce, ti aspetta o ti fa una domanda.'));
+    zona.appendChild(vuoto('chat', 'Nessun avviso. Qui arrivano quando Claude finisce, ti aspetta o ti fa una domanda.'));
   }
 }
 

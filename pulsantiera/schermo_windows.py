@@ -1,4 +1,4 @@
-"""Il secondo monitor di Windows: dove sta e come si fotografa."""
+"""I monitor di Windows: dove stanno e come si fotografano."""
 
 import ctypes
 from contextlib import contextmanager
@@ -17,7 +17,7 @@ _NORMALE = 3
 class _Monitor(ctypes.Structure):
     _fields_ = [
         ("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
-        ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD),
+        ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD), ("szDevice", wintypes.WCHAR * 32),
     ]  # fmt: skip
 
 
@@ -86,21 +86,24 @@ def pixel_veri():
         _user32.SetThreadDpiAwarenessContext(prima)
 
 
-def secondo_monitor() -> tuple[int, int, int, int] | None:
-    """(x, y, larghezza, altezza) del primo monitor non principale, con lati pari."""
-    trovati: list[tuple[int, int, int, int]] = []
+def monitor_collegati() -> dict[str, tuple[int, int, int, int]]:
+    """Nome e (x, y, larghezza, altezza) di ogni monitor, con lati pari: prima il principale, poi gli
+    altri nell'ordine di Windows."""
+    trovati = []
 
     @_Visita
     def visita(monitor, _dc, _riquadro, _dati):
         info = _Monitor(ctypes.sizeof(_Monitor))
-        if _user32.GetMonitorInfoW(monitor, ctypes.byref(info)) and not info.dwFlags & _PRINCIPALE:
+        if _user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
             r = info.rcMonitor
-            trovati.append((r.left, r.top, (r.right - r.left) & ~1, (r.bottom - r.top) & ~1))
+            numero = int("".join(filter(str.isdigit, info.szDevice)) or 0)  # "DISPLAY2" -> 2
+            riquadro = (r.left, r.top, (r.right - r.left) & ~1, (r.bottom - r.top) & ~1)
+            trovati.append((not info.dwFlags & _PRINCIPALE, numero, info.szDevice, riquadro))
         return True
 
     with pixel_veri():
         _user32.EnumDisplayMonitors(None, None, visita, 0)
-    return trovati[0] if trovati else None
+    return {nome: riquadro for *_, nome, riquadro in sorted(trovati)}
 
 
 class Foto:

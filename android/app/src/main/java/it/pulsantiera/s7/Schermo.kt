@@ -31,7 +31,7 @@ private val NESSUNA_MASCHERA = ByteArray(4)
 private const val ATTESA_US = 200_000L // se c'è un fotogramma arriva subito: è solo il limite dell'attesa
 
 /**
- * Il secondo monitor del PC a tutto schermo (prototipo): mostra il video e rimanda i tocchi.
+ * Un monitor del PC a tutto schermo: mostra il video e rimanda i tocchi.
  * Parla con schermo.py attraverso un WebSocket, in un canale tutto suo del [Ponte].
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
@@ -39,6 +39,7 @@ class Schermo(
     contesto: Context,
     private val ponte: Ponte,
     private val token: String,
+    private val quale: Int,
     private val finito: (String?) -> Unit,
 ) : FrameLayout(contesto), SurfaceHolder.Callback {
 
@@ -120,7 +121,7 @@ class Schermo(
             try {
                 leggi()
             } catch (errore: Exception) { // rete caduta o decodificatore in errore
-                if (motivo == null) motivo = "Secondo schermo interrotto"
+                if (motivo == null) motivo = "Il collegamento con lo schermo del PC si è interrotto"
             } finally {
                 val perScelta = chiuso
                 chiuso = true
@@ -138,7 +139,7 @@ class Schermo(
             if (chiuso) return
             val chiave = Base64.encodeToString(Cifra.casuale(), Base64.NO_WRAP)
             flusso.scrivi(
-                ("GET /schermo HTTP/1.1\r\nHost: ${ponte.indirizzo}\r\nOrigin: http://${ponte.indirizzo}\r\n" +
+                ("GET /schermo?quale=$quale HTTP/1.1\r\nHost: ${ponte.indirizzo}\r\nOrigin: http://${ponte.indirizzo}\r\n" +
                     "Upgrade: websocket\r\nConnection: Upgrade\r\n" +
                     "Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: $chiave\r\n" +
                     "Sec-WebSocket-Protocol: pulsantiera, $token\r\n\r\n").toByteArray(),

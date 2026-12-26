@@ -196,12 +196,21 @@ def test_i_file_della_pagina_si_conservano_finche_non_cambiano(client):
     assert client.get("/").headers["cache-control"] == "no-store"  # contiene il token
 
 
-def test_secondo_schermo_disattivabile(client, monkeypatch):
-    async def servi(ws):
+def test_schermi_del_pc_disattivabili(client, monkeypatch):
+    async def servi(ws, quale):
         await ws.send_json({"schermo": [1, 1]})
 
     monkeypatch.setattr(server.schermo, "servi", servi)
     for acceso, atteso in ((True, "schermo"), (False, "avviso")):
-        server.usa(Config((), secondo_schermo=acceso))
+        server.usa(Config((), schermi_pc=acceso))
         with apri(client, dove="/schermo") as ws:
             assert list(ws.receive_json()) == [atteso]
+
+
+def test_il_telefono_sa_quali_schermi_sono_copie(client, monkeypatch):
+    uno, due = {"uno": "copia"}, {"uno": "copia", "virtuale": "aggiuntivo"}
+    monkeypatch.setattr(server.schermo, "schermi", lambda: trovati)
+    for acceso, trovati, attesi in ((True, uno, ["copia"]), (True, due, ["copia", "aggiuntivo"]), (False, due, [])):
+        server.usa(Config((), schermi_pc=acceso))
+        asyncio.run(server.aggiorna_info())
+        assert server.messaggio_pagine()["info"]["schermi"] == attesi

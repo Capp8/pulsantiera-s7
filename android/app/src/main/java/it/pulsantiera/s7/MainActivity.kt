@@ -327,21 +327,22 @@ class MainActivity : Activity() {
         }
     }
 
-    // --- Secondo schermo (prototipo) ---
+    // --- Schermi del PC ---
 
-    private fun apriSchermo() {
+    /** Uno dei monitor del PC: 1 è il principale. */
+    private fun apriSchermo(quale: Int) {
         if (!collegato || schermo != null) return
         // Lo stesso token della pagina: senza, il PC non apre il canale.
         pagina.evaluateJavascript("typeof TOKEN === 'string' ? TOKEN : ''") {
             val token = it.trim('"')
             if (attiva && collegato && schermo == null) {
-                if (token.isEmpty()) avvisa("Il PC non risponde") else mostraSchermo(token)
+                if (token.isEmpty()) avvisa("Il PC non risponde") else mostraSchermo(token, quale)
             }
         }
     }
 
-    private fun mostraSchermo(token: String) {
-        val nuovo = Schermo(this, ponte ?: return, token) { motivo ->
+    private fun mostraSchermo(token: String, quale: Int) {
+        val nuovo = Schermo(this, ponte ?: return, token, quale) { motivo ->
             chiudiSchermo()
             motivo?.let(::avvisa)
         }
@@ -393,6 +394,11 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun impostaOrientamento(quale: Int) {
             fai { if (quale in orientamenti.indices) cambiaOrientamento(quale) }
+        }
+
+        @JavascriptInterface
+        fun schermo(quale: Int) {
+            fai { apriSchermo(quale) }
         }
 
         @JavascriptInterface
@@ -467,7 +473,6 @@ class MainActivity : Activity() {
 
     private fun mostraMenu() = finestra("Pulsantiera") {
         val voci = listOf(
-            "Secondo schermo (prova)" to ::apriSchermo,
             "Orientamento" to ::scegliOrientamento,
             "Ricarica" to { pagina.loadUrl(PC) },
             "Spegni lo schermo" to ::spegniSchermo,

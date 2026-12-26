@@ -29,6 +29,7 @@ from . import (
     programmi,
     schede,
     schermo,
+    schermo_virtuale,
     sistema,
     siti,
     temperature,
@@ -194,8 +195,9 @@ async def aggiorna_info() -> None:
     global info, info_dalle
     batteria = telefono.batteria[1] if telefono.batteria else None
     cpu = round(sum(gradi_cpu) / len(gradi_cpu)) if gradi_cpu else None
-    nuova = {"via": telefono.via, "batteria": batteria, "cpu": cpu}
-    presto = time.monotonic() < info_dalle and nuova["via"] == info.get("via")
+    schermi = list(schermo.schermi().values()) if config.schermi_pc else []
+    nuova = {"via": telefono.via, "batteria": batteria, "cpu": cpu, "schermi": schermi}
+    presto = time.monotonic() < info_dalle and all(nuova[c] == info.get(c) for c in ("via", "schermi"))
     if nuova != info and not presto:
         info, info_dalle = nuova, time.monotonic() + 10
         await invia_a_tutti({"tipo": "info", **info}, [ws for ws in collegati if guardano.get(ws) != ""])
@@ -239,6 +241,8 @@ async def ciclo_di_vita(_: FastAPI):
     global vista
     vista = _modificata()
     usa(carica(FILE_CONFIG))
+    if config.schermi_pc:  # rimasto acceso se il PC si era spento mentre il telefono lo mostrava
+        schermo_virtuale.spegni_se_serve()
     ciclo = asyncio.get_running_loop()
     telefono.quando_cambia(
         lambda indirizzo: ciclo.call_soon_threadsafe(tunnel.usa, indirizzo, telefono.chiave)
@@ -258,6 +262,8 @@ async def ciclo_di_vita(_: FastAPI):
         lavoro.cancel()
     tunnel.usa(None)
     telefono.ferma()
+    if config.schermi_pc:
+        schermo_virtuale.spegni_se_serve()
 
 
 app = FastAPI(lifespan=ciclo_di_vita, docs_url=None, redoc_url=None, openapi_url=None)
@@ -550,13 +556,14 @@ async def accetta(ws: WebSocket) -> bool:
 
 
 @app.websocket("/schermo")
-async def secondo_schermo(ws: WebSocket) -> None:
+async def schermo_del_pc(ws: WebSocket) -> None:
     if not await accetta(ws):
         return
-    if config.secondo_schermo:
-        await schermo.servi(ws)
+    if config.schermi_pc:
+        quale = ws.query_params.get("quale", "")
+        await schermo.servi(ws, int(quale) if re.fullmatch("[1-9]", quale) else 2)
     else:
-        await ws.send_json({"avviso": "Il secondo schermo è disattivato in config.yaml"})
+        await ws.send_json({"avviso": "Gli schermi del PC sono disattivati in config.yaml"})
         await ws.close()
 
 

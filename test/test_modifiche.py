@@ -45,6 +45,15 @@ def forma(config):
     }
 
 
+def test_ordine_delle_pagine(percorso):
+    prima = forma(carica(percorso))
+    config = applica(percorso, cosa="ordina_pagine", ids=["v", "b", "a"])
+    assert [p.id for p in config.pagine] == [p.id for p in carica(percorso).pagine] == ["v", "b", "a"]
+    assert forma(config) == prima  # cambiano posto le pagine, non quello che contengono
+    testo = percorso.read_text(encoding="utf-8")
+    assert testo.startswith("# testa") and 'comando: "exit 0" # nota di uno' in testo
+
+
 def test_riordino_e_cartelle_restano_nel_file(percorso):
     applica(percorso, cosa="ordina", pagina="a", ids=["due", "uno"])
     applica(percorso, cosa="crea", pagina="a", nome="Giochi è")
@@ -93,6 +102,10 @@ def test_la_cartella_rimasta_vuota_sparisce(percorso):
         {"cosa": "boh"},
         {"cosa": ["ordina"]},
         {"cosa": "ordina", "pagina": "a", "ids": ["uno"]},
+        {"cosa": "ordina_pagine", "ids": ["a", "b"]},
+        {"cosa": "ordina_pagine", "ids": ["a", "b", "v", "v"]},
+        {"cosa": "ordina_pagine", "ids": ["a", "b", ["v"]]},
+        {"cosa": "ordina_pagine", "ids": "abv"},
         {"cosa": "ordina", "pagina": "a", "ids": ["uno", "tre"]},
         {"cosa": "sposta", "id": "zzz", "pagina": "b"},
         {"cosa": "sposta", "id": "uno", "pagina": "v"},

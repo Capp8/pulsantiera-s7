@@ -23,10 +23,50 @@ function disegnoTasto(t) {
   return t.logo ? creaLogo(t.logo) : creaIcona(t.icona);
 }
 
+/* Ogni piastrella è tinta appena del colore della sua icona: si riconosce anche senza leggere. */
+const tinteLogo = {}; // logo -> colore, già cercato
+
+function tingi(tasto, t) {
+  if (t.tasti && t.tasti.length) return;
+  const metti = (colore) => tasto.style.setProperty('--tinta', colore + '3d');
+  if (!t.logo) metti((ICONE[t.icona] || ICONE.avvia)[0]);
+  else if (tinteLogo[t.logo]) metti(tinteLogo[t.logo]);
+  else {
+    const img = tasto.querySelector('img.icona');
+    img.addEventListener('load', () => metti(tinteLogo[t.logo] = coloreLogo(img)), { once: true });
+  }
+}
+
+/* Il colore che in un logo si nota di più: fra dodici tinte, quella con più pixel vivaci. */
+function coloreLogo(img) {
+  const lato = 16;
+  const tela = crea('canvas');
+  tela.width = tela.height = lato;
+  const disegno = tela.getContext('2d');
+  disegno.drawImage(img, 0, 0, lato, lato);
+  const p = disegno.getImageData(0, 0, lato, lato).data;
+  const tinte = Array.from({ length: 12 }, () => [0, 0, 0, 0]);
+  for (let i = 0; i < p.length; i += 4) {
+    const rgb = [p[i], p[i + 1], p[i + 2]];
+    const alto = Math.max.apply(null, rgb), vivo = alto - Math.min.apply(null, rgb);
+    if (vivo < 40) continue;
+    const k = rgb.indexOf(alto);
+    const angolo = (k * 2 + (rgb[(k + 1) % 3] - rgb[(k + 2) % 3]) / vivo + 6) % 6;
+    const t = tinte[Math.floor(angolo * 2) % 12];
+    const peso = vivo * p[i + 3];
+    rgb.forEach((v, n) => { t[n] += v * peso; });
+    t[3] += peso;
+  }
+  const t = tinte.reduce((a, b) => (b[3] > a[3] ? b : a));
+  if (!t[3]) return '#94a3b8';
+  return '#' + t.slice(0, 3).map((v) => ('0' + Math.round(v / t[3]).toString(16)).slice(-2)).join('');
+}
+
 function creaTasto(t) {
   const tasto = crea('button', 'tasto');
   tasto.dataset.id = t.id;
   tasto.appendChild(disegnoTasto(t));
+  tingi(tasto, t);
   const scritte = crea('span', 'scritte');
   scritte.appendChild(crea('span', 'nome', t.nome));
   scritte.appendChild(crea('span', 'dettaglio'));
@@ -59,8 +99,10 @@ function creaTasto(t) {
     if (modifica.attiva) { toccaInModifica(tasto); return; }
     if (tasto.dataset.tenuto) return;
     vibra();
+    tasto.classList.add('toccato');
     premi(t);
   });
+  tasto.addEventListener('animationend', () => tasto.classList.remove('toccato'));
   return tasto;
 }
 
@@ -106,6 +148,7 @@ function preparaLista(g) {
   cancelAnimationFrame(inerzia);
   corre = false;
   g.querySelectorAll('.copia').forEach((c) => c.remove());
+  g.classList.toggle('lunga', g.elenco.length > SCHERMATA); // la riga dopo sporge: si vede che continua
   const lunga = modifica.attiva ? 0 : g.elenco.length;
   const infinita = opzioni.lista === 'infinita' && lunga >= SCHERMATA;
   g.classList.toggle('infinita', infinita);
@@ -177,7 +220,8 @@ function apriCartella(id) {
   zona.appendChild(capo);
   zona.appendChild(g);
   if (!cartella.tasti.length) {
-    g.insertBefore(crea('p', 'vuota', 'Cartella vuota. Tocca Aggiungi, o trascina qui dei pulsanti dalla pagina.'), g.firstChild);
+    g.insertBefore(vuoto('cartella', 'Cartella vuota. Aggiungi un pulsante, oppure trascinane uno sulla cartella dalla pagina.',
+      bottone('piccolo primario', 'Aggiungi', () => { vibra(); foglioNuovo(); })), g.firstChild);
     g.classList.add('senza-tasti');
   }
   zona.hidden = false;
@@ -198,29 +242,38 @@ COSTRUISCI.tasti = (pagina, p) => {
 /* --- Volumi --- */
 
 function creaVolume(r) {
-  const riga = crea('section', 'riga');
+  const principale = r.dove === 'uscita principale'; // il volume di tutto il PC: in cima, più grande
+  const riga = crea('section');
   const zittisci = crea('button', 'zittisci');
   const corpo = crea('div', 'corpo');
   const testa = crea('div', 'testa');
-  const titolo = crea('span', 'titolo', r.nome);
+  const titolo = crea('span', 'titolo', principale ? 'Volume del PC' : r.nome);
   const valore = crea('span', 'valore');
   const c = crea('input');
-  const v = { riga: riga, cursore: c, valore: valore, zittisci: zittisci, fino: 0 };
+  const v = { riga: riga, cursore: c, valore: valore, zittisci: zittisci, fino: 0,
+    classe: principale ? 'riga principale' : 'riga' };
   let attesaInvio = null;
 
   zittisci.appendChild(r.logo ? creaLogo(r.logo) : creaIcona('audio'));
+  if (r.logo) { // sul logo un altoparlante dice che toccandolo si silenzia
+    const audio = crea('span', 'audio');
+    audio.appendChild(creaSegno('audio'));
+    audio.appendChild(creaSegno('muto'));
+    zittisci.appendChild(audio);
+  }
   zittisci.addEventListener('click', () => { vibra(); manda({ volume: r.id, muto: true }); });
-  titolo.appendChild(crea('span', 'dove', r.dove));
+  titolo.appendChild(crea('span', 'dove', principale ? r.nome : r.dove));
   testa.appendChild(titolo);
   testa.appendChild(valore);
   c.type = 'range';
   c.min = 0;
   c.max = 100;
   c.setAttribute('aria-label', 'Volume ' + r.nome);
-  c.addEventListener('input', () => {
+  seguiCursore(c, () => {
     // Mentre si trascina comanda il dito, non il valore che arriva dal PC.
     v.fino = Date.now() + 1500;
     scriviLivello(v, Number(c.value));
+  }, () => {
     if (attesaInvio) return;
     attesaInvio = setTimeout(() => {
       attesaInvio = null;
@@ -251,7 +304,7 @@ function seCambia(pagina, righe, chiave, crea1, vuota) {
       pagina.elementi[r.id] = crea1(r);
       pagina.appendChild(pagina.elementi[r.id].riga);
     });
-    if (!righe.length) pagina.appendChild(crea('p', 'vuota', vuota));
+    if (!righe.length) pagina.appendChild(vuota());
   }
   return pagina.elementi;
 }
@@ -260,11 +313,12 @@ AGGIORNA.volumi = (pagina, righe) => {
   // Con una sola uscita audio è inutile ripeterla su ogni programma.
   const uscite = righe.filter((r) => r.dove.indexOf('uscita') === 0).length;
   pagina.classList.toggle('una-uscita', uscite < 2);
-  const volumi = seCambia(pagina, righe, (r) => r.id + r.nome + r.logo, creaVolume, 'Lettura dei volumi…');
+  const volumi = seCambia(pagina, righe, (r) => r.id + r.nome + r.logo + r.dove, creaVolume,
+    () => vuoto('audio', 'Lettura dei volumi…'));
   righe.forEach((r) => {
     const v = volumi[r.id];
     v.muto = r.muto;
-    v.riga.className = r.muto ? 'riga muto' : 'riga';
+    v.riga.className = v.classe + (r.muto ? ' muto' : '');
     v.zittisci.setAttribute('aria-label', (r.muto ? 'Riattiva ' : 'Silenzia ') + r.nome);
     scriviLivello(v, Date.now() < v.fino ? Number(v.cursore.value) : r.livello);
   });
@@ -304,10 +358,11 @@ function creaScheda(r) {
 
 COSTRUISCI.schede = (pagina) => {
   const comandi = crea('div', 'comandi');
-  [['nuova', 'piu', 'Nuova scheda'], ['riapri', 'annulla', 'Riapri l\'ultima chiusa'], ['indietro', 'indietro', 'Pagina indietro'],
-    ['avanti', 'avanti', 'Pagina avanti'], ['ricarica', 'riavvia', 'Ricarica']].forEach(([comando, segno, nome]) => {
-    const b = bottone('', '', () => { vibra(); manda({ browser: comando }); }, segno);
-    b.setAttribute('aria-label', nome);
+  [['nuova', 'piu', 'Nuova', 'Nuova scheda'], ['riapri', 'annulla', 'Riapri', 'Riapri l\'ultima chiusa'],
+    ['indietro', 'indietro', 'Indietro', 'Pagina indietro'], ['avanti', 'avanti', 'Avanti', 'Pagina avanti'],
+    ['ricarica', 'riavvia', 'Ricarica', 'Ricarica la pagina']].forEach(([comando, segno, nome, intero]) => {
+    const b = bottone('', nome, () => { vibra(); manda({ browser: comando }); }, segno);
+    b.setAttribute('aria-label', intero);
     comandi.appendChild(b);
   });
   pagina.appendChild(comandi);
@@ -316,14 +371,16 @@ COSTRUISCI.schede = (pagina) => {
 
 AGGIORNA.schede = (pagina, righe) => {
   const elenco = pagina.querySelector('.elenco-schede');
+  pagina.querySelectorAll('.comandi button').forEach((b) => { b.disabled = !righe.length; }); // senza Chrome non farebbero nulla
   const finestre = new Set(righe.map((r) => r.finestra)).size;
-  const schede = seCambia(elenco, righe, (r) => r.id, creaScheda, 'Nessuna scheda aperta in Chrome');
+  const schede = seCambia(elenco, righe, (r) => r.id, creaScheda,
+    () => vuoto('schede', 'Nessuna scheda aperta. Quando apri Chrome sul PC le trovi qui.'));
   righe.forEach((r) => {
     const s = schede[r.id];
     const d = dividi(r.titolo);
     const chi = d.sito || d.titolo;
     s.titolo.textContent = d.titolo;
-    s.sito.textContent = [d.sito, finestre > 1 ? 'finestra ' + r.finestra : '', r.suono ? '♪ audio' : ''].filter(Boolean).join(' · ');
+    s.sito.textContent = [d.sito, finestre > 1 ? 'finestra ' + r.finestra : '', r.suono ? 'audio' : ''].filter(Boolean).join(' · ');
     s.lettera.textContent = (chi.match(/[\p{L}\p{N}]/u) || ['·'])[0].toUpperCase();
     let somma1 = 0;
     for (let i = 0; i < chi.length; i++) somma1 += chi.charCodeAt(i);
@@ -368,7 +425,7 @@ COSTRUISCI.temperature = (pagina) => {
 
 AGGIORNA.carichi = (pagina, righe) => {
   const zona = pagina.querySelector('.indicatori');
-  const elementi = seCambia(zona, righe, (r) => r.id, creaIndicatore, 'Lettura dei sensori…');
+  const elementi = seCambia(zona, righe, (r) => r.id, creaIndicatore, () => vuoto('indicatori', 'Lettura dei sensori…'));
   righe.forEach((r) => {
     const e = elementi[r.id];
     const d = linea(r.id, r.percento);
@@ -383,7 +440,8 @@ AGGIORNA.carichi = (pagina, righe) => {
 function creaTermometro(r) {
   const riga = crea('section');
   const testi = crea('span', 'testi');
-  const t = { riga: riga, dettaglio: crea('span', 'spiega'), gradi: crea('span', 'gradi'), scala: crea('span', 'scala') };
+  const t = { riga: riga, dettaglio: crea('span', 'spiega'), gradi: crea('span', 'gradi'), scala: crea('span', 'scala'), pieno: crea('i') };
+  t.scala.appendChild(t.pieno);
   testi.appendChild(crea('span', 'nome-voce', r.nome));
   testi.appendChild(t.dettaglio);
   [creaIcona(r.icona), testi, t.gradi, t.scala].forEach((e) => riga.appendChild(e));
@@ -392,14 +450,15 @@ function creaTermometro(r) {
 
 AGGIORNA.temperature = (pagina, righe) => {
   righe.forEach((r, i) => { r.id = i; }); // due dischi possono avere lo stesso nome
-  const elementi = seCambia(pagina.querySelector('.gradi-elenco'), righe, (r) => r.nome + r.icona, creaTermometro, 'Lettura dei sensori…');
+  const elementi = seCambia(pagina.querySelector('.gradi-elenco'), righe, (r) => r.nome + r.icona, creaTermometro,
+    () => vuoto('termometro', 'Lettura delle temperature…'));
   righe.forEach((r) => {
     const t = elementi[r.id];
     t.riga.className = 'termometro ' + r.stato;
     t.dettaglio.textContent = r.dettaglio;
     t.gradi.textContent = r.gradi === null ? 'n.d.' : r.gradi + '°';
     t.scala.hidden = r.gradi === null;
-    t.scala.style.width = Math.max(2, Math.min(100, (r.gradi - 20) / 0.8)) + '%';
+    t.pieno.style.width = Math.max(2, Math.min(100, (r.gradi - 20) / 0.8)) + '%';
   });
 };
 
@@ -523,21 +582,36 @@ function segnaPagina(indice) {
   diCosaVedo();
 }
 
+/* Gli schermi del PC che si possono aprire: "copia" per ogni monitor vero, "aggiuntivo" per quello che esiste solo
+   per il telefono. Li mostra l'app: nel browser, o con un'app vecchia, nessuno. */
+function schermi() {
+  return window.Telefono && window.Telefono.schermo ? vista.info.schermi || [] : [];
+}
+
+/* Le parole sono quelle di Windows: chi duplica vede lo stesso monitor, chi aggiunge ne ha uno in più. */
+function nomeSchermo(n) {
+  if (schermi()[n] === 'aggiuntivo') return 'Schermo aggiuntivo';
+  return schermi().filter((tipo) => tipo === 'copia').length > 1 ? 'Duplica monitor ' + (n + 1) : 'Duplica monitor';
+}
+
 /* Nella barra stanno al massimo cinque voci, con il nome: le prime quattro pagine di config.yaml
-   e "Altro" con le restanti. Durante la modifica ci sono solo le pagine con i pulsanti, così
+   (si riordinano dal telefono, vedi foglioOrdine) e "Altro" con le restanti e gli schermi del PC. Durante la modifica ci sono solo le pagine con i pulsanti, così
    se ne può trascinare uno su ognuna. */
 const VOCI = 5;
 
 function inBarra() {
   const indici = vista.pagine.map((p, i) => i);
   if (modifica.attiva) return indici.filter((i) => vista.pagine[i].tipo === 'tasti');
-  return indici.length > VOCI ? indici.slice(0, VOCI - 1) : indici;
+  return indici.length + (schermi().length ? 1 : 0) > VOCI ? indici.slice(0, VOCI - 1) : indici;
 }
+
+const nomeBreve = (nome) => (nome.length > 11 ? nome.split(' ')[0] : nome);
 
 function linguetta(nome, segno, azione) {
   const l = bottone('linguetta', '', () => { vibra(10); azione(); }, segno);
-  l.appendChild(crea('span', 'scritta', nome.length > 11 ? nome.split(' ')[0] : nome));
+  l.appendChild(crea('span', 'scritta', nomeBreve(nome)));
   l.setAttribute('aria-label', nome);
+  if (!modifica.attiva) tieniPremuto(l, foglioOrdine);
   barra.appendChild(l);
   return l;
 }
@@ -548,7 +622,9 @@ function disegnaBarra() {
   indici.forEach((i) => {
     linguetta(vista.pagine[i].nome, vista.pagine[i].icona, () => vaiA(i, true)).dataset.indice = i;
   });
-  if (!modifica.attiva && indici.length < vista.pagine.length) linguetta('Altro', 'altro', foglioPagine).id = 'altro';
+  if (!modifica.attiva && (indici.length < vista.pagine.length || schermi().length)) {
+    linguetta('Altro', 'altro', foglioAltro).id = 'altro';
+  }
   segnaBarra();
 }
 
@@ -565,24 +641,49 @@ function segnaBarra() {
   });
 }
 
-function foglioPagine() {
+function creaTessera(nome, icona, segni) {
+  const t = crea('button', 'tessera' + segni);
+  t.appendChild(creaIcona(icona));
+  t.appendChild(crea('span', 'scritta', nome));
+  return t;
+}
+
+function foglioAltro() {
   const barra1 = inBarra();
-  apriFoglio('Altre pagine', (corpo) => {
-    const mosaico = crea('div', 'mosaico');
-    vista.pagine.forEach((p, i) => {
-      if (barra1.indexOf(i) >= 0) return;
-      const t = crea('button', 'tessera' + (i === vista.attuale ? ' scelto' : '') + (i === vista.novita ? ' novita' : ''));
-      t.appendChild(creaIcona(p.icona));
-      t.appendChild(crea('span', 'scritta', p.nome));
+  apriFoglio('Altro', (corpo) => {
+    let mosaico;
+    const zona = (titolo, classe) => {
+      if (schermi().length) corpo.appendChild(crea('h3', '', titolo));
+      mosaico = crea('div', 'mosaico ' + classe);
+      corpo.appendChild(mosaico);
+    };
+    const tessera = (nome, icona, segni, azione) => {
+      const t = creaTessera(nome, icona, segni);
+      tieniPremuto(t, foglioOrdine);
       t.addEventListener('click', () => {
         vibra(10);
         chiudiFoglio();
+        azione();
+      });
+      mosaico.appendChild(t);
+      return t;
+    };
+    zona('Pagine', '');
+    vista.pagine.forEach((p, i) => {
+      if (barra1.indexOf(i) >= 0) return;
+      tessera(p.nome, p.icona, (i === vista.attuale ? ' scelto' : '') + (i === vista.novita ? ' novita' : ''), () => {
         const ora = vista.pagine.findIndex((x) => x.id === p.id); // config.yaml può essere cambiato
         if (ora >= 0) vaiA(ora, false);
       });
-      mosaico.appendChild(t);
     });
-    corpo.appendChild(mosaico);
+    if (schermi().length) zona('Schermi del PC', 'schermi');
+    schermi().forEach((tipo, n) => {
+      const copia = tipo === 'copia';
+      tessera(nomeSchermo(n), copia ? 'duplica' : 'schermo_aggiunto', '', () => window.Telefono.schermo(n + 1))
+        .lastChild.appendChild(crea('span', 'spiega', copia ? 'Vedi e tocchi lo stesso monitor' : 'Spazio in più per le finestre'));
+    });
+    trova('foglio').className = 'largo';
+    nelTitolo(bottone('piccolo', 'Riordina', () => { vibra(); foglioOrdine(); }));
   });
 }
 
@@ -633,6 +734,7 @@ function creaPagine(m) {
   else if (pagine.children[vista.attuale]) pagine.children[vista.attuale].scrollTop = scorrimento;
   if (modifica.creato && griglia()) griglia().scrollTop = griglia().scrollHeight;
   modifica.creato = false;
+  if (vista.ordine) vista.ordine();
 }
 
 COSTRUISCI.volumi = () => {};
@@ -778,8 +880,11 @@ ws.onmessage = (evento) => {
   } else if (m.tipo === 'scheda_davanti') {
     if (quandoArriva) quandoArriva(m);
   } else if (m.tipo === 'info') {
+    const prima = String(schermi());
     vista.info = m;
-    if (!modifica.attiva) disegnaTestata();
+    if (modifica.attiva) return;
+    disegnaTestata();
+    if (String(schermi()) !== prima) disegnaBarra();
   } else if (m.tipo === 'claude') {
     arrivaClaude(m);
   } else if (m.tipo === 'avviso') {

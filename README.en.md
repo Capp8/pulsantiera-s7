@@ -58,10 +58,11 @@ No account, no cloud, no ads: phone and PC talk to each other directly.
 | **Mouse** | The screen becomes a trackpad: two fingers to scroll, three to switch windows |
 | **Keyboard** | All the keys, plus a field for dictating or typing longer text |
 | **Tabs** | See the tabs open in Chrome, switch between them and close them |
-| **Volumes** | One slider for each app that is playing sound |
+| **Volumes** | The PC's volume at the top, then one slider for each app that is playing sound. Tap the icon next to a slider to mute it, tap it again to unmute |
 | **Monitor** | CPU and graphics card load, free RAM, watts and temperatures, constantly updated |
 | **System** | Lock, suspend, restart or shut down the PC, always with a confirmation |
-| **Second screen** | The phone shows the PC's second monitor and you control it with your fingers ([experimental](#-experimental)) |
+| **PC screens** | The phone mirrors one of the PC's monitors, or becomes an additional screen, and you control it with your fingers ([experimental](#-experimental)) |
+| **Bar** | You decide which entries stay within reach and which go under **Altro** ("More") |
 | **Appearance** | Portrait, landscape or automatic, a choice of colors, black background for AMOLED screens |
 
 <table>
@@ -209,16 +210,24 @@ Then close Pulsantiera from the icon next to the clock, repeat the `adb install`
 
 ### From the phone
 
-Press and hold a button: they all start to wiggle, just like on a phone's home screen.
+**The buttons.** Press and hold a button: they all start to wiggle, just like on a phone's home screen.
 
 - **drag** to change the order
 - **drop it onto another one** to create a folder
 - **✕** to delete, with a confirmation
 - **+** to add an app, a website, a ready-made action, a shortcut or a folder
 
+**The entries in the bar.** The bar shows four entries, plus **Altro** ("More") with all the others. To choose which ones:
+
+1. Press and hold an entry in the bar, or open **Altro** and tap **Riordina** ("Rearrange").
+2. Drag one entry onto another: they swap places. If you prefer, tap one and then the other.
+3. Close with the **✕**. The order is already saved.
+
+For example, if you use the volumes more than the mouse, drag **Volumi** ("Volumes") onto **Mouse**: Volumi moves to the bar and Mouse goes under **Altro**. The order also applies when you swipe from one page to the next. The PC screens always stay at the end of **Altro**.
+
 ### From the PC
 
-Everything is in `config.yaml`, which is created on first start by copying `config.esempio.yaml`. You can also open it from the icon next to the clock, with **Modifica i tasti** ("Edit the buttons"). As soon as you save, the phone updates.
+Everything is in `config.yaml`, including the order of the entries: the first four pages in the file are the ones in the bar. The file is created on first start by copying `config.esempio.yaml`. You can also open it from the icon next to the clock, with **Modifica i tasti** ("Edit the buttons"). As soon as you save, the phone updates.
 
 ```yaml
 - id: music
@@ -260,22 +269,74 @@ If you use Claude Code on the PC, a page on the phone can show you when it has f
 
 These additions work, but they are recent. The ready-made app in the `app` folder is still version 1.1 and **does not include them**: to get them you need to build the app, as explained at the end of this section.
 
-### Touch second screen
+### PC screens on the phone
 
-The phone shows the PC's second monitor in full screen, cursor included, and your touches reach Windows as if they came from a real touchscreen.
+The phone can show one of the PC's screens in full screen, cursor included. Your touches reach Windows as if they came from a real touchscreen: you can tap, drag and double-tap.
 
-1. Connect a second monitor to the PC, with the display **extended**, not duplicated.
-2. On the phone press **Back** → **Secondo schermo (prova)** ("Second screen (trial)").
-3. To leave, press **Back** again.
+Tap **Altro** ("More") in the bar. Under **Schermi del PC** ("PC screens") you will find two kinds of entries:
 
-On the Galaxy S7 it runs at 30 frames per second, with a delay of just over 60 milliseconds, both over cable and over Wi-Fi. Sound stays on the PC.
+<p align="center">
+  <img src="docs/schermate/altro.png" width="70%" alt="The Altro sheet: pages at the top, below them the PC screens, with two mirrored monitors and the additional screen">
+</p>
 
-It shows a monitor you already have: it does not add a new one to Windows. With moving images the phone works quite hard, so keep it charging if you use this for long.
+| Entry | What you see | When it helps | What you need |
+|---|---|---|---|
+| **Duplica monitor 1**, **Duplica monitor 2**… ("Mirror monitor 1, 2…") | A **copy** of a monitor you already have. What you touch on the phone happens on that monitor | Seeing and controlling the PC from another part of the room | Nothing else |
+| **Schermo aggiuntivo** ("Additional screen") | A **new** screen, on top of your monitors, where you can move windows | Keeping a chat, music or a document in view without using up your monitors | A free program, installed once |
 
-To turn it off, write this in `config.yaml` (*secondo schermo* means "second screen"):
+To leave, in both cases, press the phone's **Back** button.
+
+#### Mirroring a monitor
+
+Tap **Altro**, then **Duplica monitor 1** or **Duplica monitor 2**. There is one entry for each connected monitor: number 1 is the main one in Windows. If you have only one, the entry is called **Duplica monitor**.
+
+#### Setting up the additional screen (only once)
+
+Windows cannot create a screen that does not exist by itself. A free program by other authors does it: [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver).
+
+1. Open the [download page](https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/latest) and, under **Assets**, download the file that starts with `VirtualDriverControl` and ends with `x64.exe`.
+2. Open it and press **Dashboard** in the menu on the left.
+3. In the **Display driver lifecycle** box press **Download & install** and answer **Yes** to the administrator prompt. The monitors may flicker for a few seconds.
+4. Wait until **Driver online** appears at the top. Keep a single virtual screen, as suggested. You can then close the program.
+5. On the phone open **Altro**: within a few seconds **Schermo aggiuntivo** appears.
+
+> [!WARNING]
+> This is a driver, a part of Windows that works with the graphics card. Its instructions warn that, in rare cases, a real monitor may stay black after an update, and ask you to remove it before a major graphics card update. See below for how to do that.
+
+#### Using the additional screen
+
+1. Tap **Altro**, then **Schermo aggiuntivo**. In a couple of seconds an empty desktop appears on the phone.
+2. Bring a window over from the PC. Drag it with the mouse past the right edge of the last monitor, or select it and press `Win+Shift+→` until it reaches the phone.
+3. Use it with your fingers or with the PC's mouse.
+4. When you are done, press **Back**.
+
+The additional screen exists only while you are looking at it. Two minutes after you close it, it turns off by itself, and any windows left there go back to the other monitors: you do not lose any. If you open it again before then, they are where you left them.
+
+While it is open you can adjust it in Windows **Settings → System → Display**:
+
+- **Position**: it usually appears to the right of the others. Drag its box to where you keep the phone, for example to the left. Pulsantiera remembers it.
+- **Text too small**: select its box and set **Scale** to 150%.
+
+#### Removing the additional screen
+
+1. Right-click **Start** and open **Device Manager**.
+2. Open **Display adapters**, right-click **Virtual Display Driver** and choose **Uninstall device**.
+3. Restart the PC.
+
+If a real monitor stayed black, start Windows in **Safe Mode** and follow the same steps. **Duplica monitor** keeps working without the driver.
+
+#### Good to know
+
+- On the Galaxy S7 it runs at about 30 frames per second, with a delay of 60 to 85 milliseconds.
+- Sound stays on the PC.
+- Protected movies, such as those on Netflix, look black.
+- If two monitors are duplicated in Windows, they count as one.
+- With moving images the phone works quite hard: keep it charging if you use this for long.
+
+To remove all these entries from the phone, write this in `config.yaml` (*schermi pc* means "PC screens"):
 
 ```yaml
-secondo_schermo: false
+schermi_pc: false
 ```
 
 ### Lighter, better protected app
@@ -318,16 +379,16 @@ flowchart TB
 - **The key only travels over the cable.** 256 random bits, stored on the phone in the Android keystore. Pairing is impossible without the cable and authorized debugging.
 - **Traffic is encrypted and verified** in both directions, with different keys for each connection. Anyone on the same network cannot read it, change it or pretend to be the phone.
 - **Other apps on the phone are kept out**, because they do not have the page's pass.
-- **For buttons, the phone only sends the name**, never a command. Every new button is checked by the PC. Mouse, keyboard and second screen send movements, keys and touches.
+- **For buttons, the phone only sends the name**, never a command. Every new button is checked by the PC. Mouse, keyboard and PC screens send movements, keys and touches.
 - **No data leaves your home.** The PC uses the Internet only to download, once, the icons of the websites you add.
 
 Good to know:
 
 - Pulsantiera also works while the phone is locked: **whoever is holding it can use the PC**. Do not carry it around while connected.
-- While the second screen is open, anyone looking at the phone sees **everything on the second monitor**. If you do not need it, turn it off with `secondo_schermo: false`.
+- When you open a PC screen, anyone looking at the phone sees **everything on that screen**. If you do not need this, turn it off with `schermi_pc: false`.
 - USB debugging stays on. Authorize only your own computers.
 - Keep the folder somewhere only your own programs can write to, for example in `C:\`: what it contains starts along with Windows.
-- `wifi.json`, `claude.json` and `config.yaml` are personal. Git ignores them: do not share them.
+- `wifi.json`, `claude.json`, `schermo.json` and `config.yaml` are personal. Git ignores them: do not share them.
 
 ## 🩹 Troubleshooting
 
@@ -339,9 +400,15 @@ Good to know:
 | It does not connect over Wi-Fi | Connect the cable for thirty seconds: the phone's address may have changed |
 | «Finestra di amministratore» ("Administrator window") | Windows does not accept simulated clicks and keys in windows running as administrator |
 | Shortcuts that do nothing | Start it with `uv run --isolated`: on some drives Windows reduces the program's privileges |
-| **Secondo schermo** ("Second screen") is not in the menu | The ready-made app does not include it yet: see [Experimental](#-experimental) |
-| «Al PC non è collegato un secondo monitor» ("No second monitor is connected to the PC") | Connect one, then press `Win+P` and choose **Extend** |
-| «Il PC non riesce a mandare lo schermo» ("The PC cannot send the screen") | Unlock the PC and open the second screen again |
+| The PC screens are not in **Altro** ("More") | The ready-made app does not include them yet: see [Experimental](#-experimental) |
+| **Altro** shows **Duplica monitor** ("Mirror monitor") but not **Schermo aggiuntivo** ("Additional screen") | It must be [set up once](#setting-up-the-additional-screen-only-once). If you already did, open Virtual Driver Control and check that **Driver online** is shown at the top |
+| One of your monitors is missing | Press `Win+P` and choose **Extend** |
+| I cannot find a window that was on the additional screen | Wait two minutes after closing it: the window returns to another monitor by itself |
+| Installing the driver mentions `VCRUNTIME140.dll` | Install **Visual C++ Redistributable** from the Microsoft website, then try again |
+| «Gli schermi del PC sono cambiati» ("The PC screens have changed") | A monitor was moved, disconnected or resized: open the screen again from **Altro** ("More") |
+| «Il PC non riesce ad accendere lo schermo aggiuntivo» ("The PC cannot turn on the additional screen") | Open Virtual Driver Control and check that **Driver online** is shown at the top |
+| A Netflix movie looks black | It is the copy protection of streaming video: the phone cannot show it |
+| «Il PC non riesce a mandare lo schermo» ("The PC cannot send the screen") | Unlock the PC and open the screen again |
 | You want to leave the app | **Back** button → **Schermata Home di Android** ("Android home screen") or **Impostazioni di Android** ("Android settings") |
 
 The automatic start log is in `registro.log`.
@@ -358,7 +425,7 @@ If you allowed it to turn the screen off, look for **Device administrators** in 
 adb uninstall it.pulsantiera.s7
 ```
 
-Finally, delete the `C:\Pulsantiera` folder.
+Finally, delete the `C:\Pulsantiera` folder. If you had set up the additional screen, [remove its driver too](#removing-the-additional-screen).
 
 ---
 
@@ -381,7 +448,7 @@ The app, with **JDK 17** and **Android SDK 34**, from the `android` folder:
 | `pulsantiera/` | The PC program, in Python (FastAPI, WebSocket) |
 | `pulsantiera/pagina/` | The interface in HTML, CSS and JavaScript, with no framework |
 | `app/` | The phone app, already built |
-| `android/` | The app's Kotlin source: full screen, encrypted bridge, second screen, turning the screen on and off |
+| `android/` | The app's Kotlin source: full screen, encrypted bridge, PC screens, turning the screen on and off |
 | `test/` | Automated tests |
 
 ## 📄 License

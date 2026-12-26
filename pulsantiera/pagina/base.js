@@ -19,6 +19,15 @@ function bottone(classe, testo, azione, segno) {
   return b;
 }
 
+/* Quando non c'è niente da mostrare: che cosa comparirà qui e, se serve, il pulsante per cominciare. */
+function vuoto(segno, testo, azione) {
+  const v = crea('div', 'vuota');
+  v.appendChild(creaSegno(segno));
+  v.appendChild(crea('p', '', testo));
+  if (azione) v.appendChild(azione);
+  return v;
+}
+
 /* pagina.js vi mette l'invio vero quando il collegamento è aperto. */
 let manda = () => {};
 
@@ -72,6 +81,54 @@ function apriFoglio(titolo, riempi, chiuso) {
   alChiudere = chiuso || null;
   riempi(corpo);
   return corpo;
+}
+
+/* Un pulsante in più nel titolo del foglio aperto. */
+function nelTitolo(b) {
+  const capo = trova('foglio').querySelector('.capo-foglio');
+  capo.insertBefore(b, capo.lastChild);
+}
+
+/* Un cursore salta sotto il dito appena lo si tocca, anche a chi voleva solo scorrere la pagina. Il valore nuovo si vede
+   subito ma vale quando il dito si sposta di lato o si alza; se invece la pagina scorre, torna quello di prima. */
+function seguiCursore(c, mostra, conferma) {
+  let prima = null, x = 0;
+  const certo = () => {
+    if (prima === null) return;
+    const cambiato = prima !== c.value;
+    prima = null;
+    if (cambiato) conferma();
+  };
+  c.addEventListener('pointerdown', (e) => { prima = c.value; x = e.clientX; });
+  c.addEventListener('pointermove', (e) => { if (Math.abs(e.clientX - x) > 6) certo(); });
+  c.addEventListener('pointerup', certo);
+  c.addEventListener('change', certo);
+  c.addEventListener('pointercancel', () => {
+    if (prima === null) return;
+    c.value = prima;
+    prima = null;
+    mostra();
+  });
+  c.addEventListener('input', () => {
+    mostra();
+    if (prima === null) conferma();
+  });
+}
+
+/* Tenuto premuto: il tocco non vale più come clic, e chi scorre non fa partire nulla. */
+function tieniPremuto(elemento, azione) {
+  let attesa = null, x = 0, y = 0, tenuto = false;
+  const ferma = () => clearTimeout(attesa);
+  elemento.addEventListener('pointerdown', (e) => {
+    x = e.clientX;
+    y = e.clientY;
+    tenuto = false;
+    ferma();
+    attesa = setTimeout(() => { tenuto = true; vibra(30); azione(); }, 600);
+  });
+  elemento.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) ferma(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((tipo) => elemento.addEventListener(tipo, ferma));
+  elemento.addEventListener('click', (e) => { if (tenuto) e.stopImmediatePropagation(); }, true);
 }
 
 /* Lo stesso, ma come riquadro al centro dello schermo: per ciò che va confermato. */

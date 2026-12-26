@@ -115,13 +115,31 @@ img.icona { border-radius: 0; }
 @media (orientation: landscape) {
   .griglia { grid-template-columns: repeat(4, 1fr); grid-auto-rows: calc((100% - 10px) / 2); }
 }
+/* Con più di otto tasti la riga dopo sporge dal basso: si vede che la lista continua. */
+.griglia.lunga { grid-auto-rows: calc((100% - 46px) / 4); }
+@media (orientation: landscape) { .griglia.lunga { grid-auto-rows: calc((100% - 26px) / 2); } }
 .tasto {
   position: relative; min-width: 0; padding: 0; overflow: hidden; text-align: left;
   border: 1px solid transparent; border-radius: var(--tondo-scheda); background: var(--piano);
+  background-image: linear-gradient(155deg, var(--tinta, transparent), transparent 65%); background-origin: border-box;
   touch-action: pan-y; transition: transform var(--rapido), background-color var(--rapido);
 }
+/* Il tocco è stato preso: un lampo, anche se il PC non ha niente da rispondere. */
+.tasto::after {
+  content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #fff; opacity: 0; pointer-events: none;
+}
+.tasto.toccato::after { animation: lampo .4s ease-out; }
+@keyframes lampo { from { opacity: .24; } }
 .tasto:active { transform: scale(.97); background-color: var(--alto); }
 .tasto > .icona { position: absolute; top: 13px; left: 13px; }
+@media (orientation: landscape) { /* le piastrelle sono più alte: il disegno può crescere */
+  .tasto > .icona { width: 54px; height: 54px; border-radius: 16px; }
+  .tasto > img.icona { border-radius: 0; }
+  .tasto > .icona > svg { width: 32px; height: 32px; }
+  .tasto > .icona.mini { grid-auto-rows: 20px; }
+  .tasto > .icona.mini .icona { width: 20px; height: 20px; }
+  .tasto > .icona.mini .icona svg { width: 14px; height: 14px; }
+}
 .tasto.capofila { grid-column-start: 1; }
 .griglia.guidata, .guidata .tasto { touch-action: none; }
 .griglia.guidata { overflow-y: hidden; }
@@ -202,7 +220,6 @@ img.icona { border-radius: 0; }
 #cartella .griglia { flex: 1; min-height: 0; padding: 4px 12px 12px; }
 .capo-cartella { flex: none; display: flex; align-items: center; height: 52px; padding: 0 12px; }
 .capo-cartella h2 { margin-left: 12px; font-size: 17px; }
-.senza-tasti .vuota { grid-column: 1 / -1; }
 @media (orientation: landscape) { #cartella { top: 44px; } }
 
 /* --- Bottoni --- */
@@ -232,13 +249,28 @@ img.icona { border-radius: 0; }
 .riga .icona, .termometro .icona { width: 40px; height: 40px; flex: none; }
 .riga span.icona, .termometro span.icona { padding: 9px; border-radius: 12px; }
 .riga .icona svg, .termometro .icona svg { width: 22px; height: 22px; }
-.riga .zittisci { flex: none; padding: 8px; }
+.riga .zittisci { position: relative; flex: none; padding: 8px; }
 .riga .corpo { flex: 1; min-width: 0; margin-left: 4px; }
 .riga .testa { display: flex; line-height: 20px; }
 .riga .titolo { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .riga .dove { font-weight: 400; color: var(--tenue); font-size: 13px; margin-left: 6px; }
-.una-uscita .dove { display: none; }
+.una-uscita .riga:not(.principale) .dove { display: none; }
 .valore { margin-left: 8px; font-variant-numeric: tabular-nums; color: var(--tenue); }
+.riga .audio {
+  position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; padding: 4px;
+  border-radius: 50%; background: var(--alto); color: var(--testo); box-shadow: 0 0 0 2px var(--piano);
+}
+.riga .audio svg { width: 14px; height: 14px; }
+.riga .audio .segno + .segno { display: none; }
+.riga.muto .audio { background: var(--rosso-pieno); box-shadow: 0 0 0 2px var(--rosso-fondo); }
+.riga.muto .audio .segno { display: none; }
+.riga.muto .audio .segno + .segno { display: block; }
+.riga.muto span.icona { background-color: var(--rosso-pieno) !important; }
+.riga.muto .icona .barra { display: inline; }
+.riga.principale { grid-column: 1 / -1; height: 92px; padding: 0 20px 0 12px; }
+.riga.principale .icona { width: 48px; height: 48px; padding: 11px; border-radius: 14px; }
+.riga.principale .icona svg { width: 26px; height: 26px; }
+.riga.principale .valore { font-size: 20px; color: var(--testo); }
 .riga.muto { background: var(--rosso-fondo); }
 .riga.muto .valore { color: var(--rosso); font-weight: 500; }
 
@@ -254,6 +286,8 @@ input[type=range]::-webkit-slider-thumb {
   -webkit-appearance: none; width: 26px; height: 26px; margin-top: -8px;
   border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, .55);
 }
+.principale input::-webkit-slider-runnable-track { height: 16px; border-radius: 8px; }
+.principale input::-webkit-slider-thumb { width: 30px; height: 30px; margin-top: -7px; }
 .riga.muto input::-webkit-slider-runnable-track {
   background: linear-gradient(to right, #9a5a64 var(--pieno), #5b3039 var(--pieno));
 }
@@ -264,7 +298,10 @@ input[type=range]::-webkit-slider-thumb {
 .spiega { font-size: 13px; line-height: 18px; color: var(--tenue); }
 
 .comandi { display: flex; margin-bottom: 12px; }
-.comandi button { flex: 1; height: 48px; border-radius: var(--tondo-comando); background: var(--piano); }
+.comandi button { flex: 1; min-width: 0; height: 56px; border-radius: var(--tondo-comando); background: var(--piano); }
+.comandi .segno + span { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--tenue); }
+.comandi button:disabled, .comandi button:disabled span { color: #66738a; }
+.comandi button:disabled:active { transform: none; background-color: var(--piano); }
 .comandi button + button { margin-left: 8px; }
 .comandi .segno { width: 20px; margin: 0 auto; }
 .scheda-web { height: 64px; padding-right: 6px; }
@@ -301,19 +338,26 @@ input[type=range]::-webkit-slider-thumb {
 .grafico .linea { fill: none; stroke: var(--accento); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .grafico .area { fill: var(--accento-tenue); }
 
-.termometro { height: 68px; padding: 0 16px 0 12px; }
-.termometro .testi { margin: 0 10px 0 12px; }
-.termometro .gradi { font-size: 24px; font-variant-numeric: tabular-nums; }
+.termometro { height: 72px; padding: 0 16px 0 12px; }
+.termometro .testi { margin: 0 10px 12px 12px; }
+.termometro .gradi { margin-bottom: 12px; font-size: 24px; font-variant-numeric: tabular-nums; }
 /* La riga in basso va da 20 a 100 gradi. */
-.scala { position: absolute; left: 0; bottom: 0; height: 4px; border-radius: 0 2px 2px 0; background: var(--verde); }
+.scala { position: absolute; right: 16px; bottom: 11px; left: 64px; height: 4px; overflow: hidden; border-radius: 2px; background: var(--bordo); }
+.scala i { display: block; height: 100%; border-radius: 2px; background: var(--verde); }
 .termometro.normale .gradi { color: var(--verde-chiaro); }
 .termometro.caldo .gradi { color: var(--giallo); }
-.termometro.caldo .scala { background: var(--giallo); }
+.termometro.caldo .scala i { background: var(--giallo); }
 .termometro.critico { background: var(--rosso-fondo); }
 .termometro.critico .gradi { color: var(--rosso); }
-.termometro.critico .scala { background: var(--rosso); }
+.termometro.critico .scala i { background: var(--rosso); }
 .termometro.assente .gradi { color: var(--tenue); font-size: 15px; }
-.vuota { padding: 24px 16px; text-align: center; color: var(--tenue); line-height: 22px; }
+.vuota { grid-column: 1 / -1; max-width: 360px; margin: 0 auto; padding: 20px 16px; text-align: center; color: var(--tenue); line-height: 22px; }
+.vuota .segno { width: 56px; height: 56px; margin: 0 auto 12px; padding: 14px; border-radius: 50%; background: var(--piano); }
+.vuota .segno svg { width: 28px; height: 28px; }
+.vuota .piccolo { margin-top: 16px; }
+.modifica .vuota .piccolo { display: none; } /* c'è già la piastrella "Aggiungi" */
+.griglia.senza-tasti { grid-auto-rows: auto; align-content: start; }
+.senza-tasti .aggiungi { height: 108px; }
 
 /* --- Trackpad --- */
 
@@ -481,12 +525,46 @@ select.campo { -webkit-appearance: none; appearance: none; }
 
 /* Le pagine che non stanno nella barra. */
 .mosaico { display: grid; grid-gap: 10px; grid-template-columns: repeat(3, 1fr); }
-.tessera { position: relative; height: 100px; border-radius: var(--tondo-scheda); background: var(--alto); font-size: 13px; font-weight: 500; transition: transform var(--rapido); }
+@media (orientation: landscape) { .mosaico { grid-template-columns: repeat(5, 1fr); } }
+.tessera { position: relative; display: flex; flex-direction: column; align-items: center; height: 100px; padding: 11px 2px 0; border-radius: var(--tondo-scheda); background: var(--alto); font-size: 13px; font-weight: 500; transition: transform var(--rapido); }
 .tessera:active { transform: scale(.96); }
-.tessera .icona { margin: 0 auto 8px; }
-.tessera .scritta { display: block; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tessera .icona { flex: none; margin-bottom: 6px; }
+.tessera .scritta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; overflow: hidden; line-height: 16px; }
 .tessera.scelto { box-shadow: inset 0 0 0 2px var(--accento); }
 .tessera.novita::after { top: 10px; margin-left: 16px; border-color: var(--alto); }
+.capo-foglio .piccolo { margin-right: 8px; }
+
+/* "Altro": prima le pagine, poi gli schermi del PC, ognuno con che cosa fa. */
+.largo h3:first-child { margin-top: 0; }
+.largo h3 { margin: 14px 0 8px; }
+.schermi { grid-gap: 8px; grid-template-columns: 1fr; }
+.schermi .tessera { align-items: flex-start; justify-content: center; height: 60px; padding: 0 10px 0 64px; text-align: left; }
+.schermi .tessera .icona { position: absolute; top: 50%; left: 12px; width: 40px; height: 40px; margin: -20px 0 0; padding: 9px; border-radius: 12px; }
+.schermi .tessera .icona svg { width: 22px; height: 22px; }
+.schermi .tessera .scritta { display: block; }
+.schermi .tessera .spiega { display: block; margin-top: 2px; font-size: 12px; line-height: 15px; font-weight: 400; }
+@media (orientation: landscape) {
+  .largo .scatola { max-width: 608px; }
+  .largo .mosaico { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .largo .schermi { grid-template-columns: repeat(auto-fit, minmax(172px, 1fr)); }
+  .schermi .tessera { height: 78px; padding-left: 60px; }
+  .schermi .tessera .icona { left: 10px; }
+}
+
+/* Riordina: a sinistra (o sopra) la barra, a destra (o sotto) il foglio "Altro". */
+.zona h3 { margin: 12px 0 8px; }
+.zona .tessera { height: 84px; padding-top: 8px; font-size: 12px; }
+.zona .tessera .icona { margin-bottom: 4px; }
+.zona .tessera .scritta { -webkit-line-clamp: 1; }
+.zona .tessera.in-mano { z-index: 5; transition: none; box-shadow: 0 0 0 2px var(--accento), 0 10px 28px rgba(0, 0, 0, .6); }
+.zona .tessera.sopra { box-shadow: inset 0 0 0 2px var(--accento); background: var(--accento-tenue); }
+@media (orientation: landscape) {
+  .zone { display: flex; }
+  .zona { flex: 3 1 0; min-width: 0; }
+  .zona:first-child:not(:last-child) { flex-grow: 2; margin-right: 24px; }
+  .zona .mosaico { grid-template-columns: repeat(3, 1fr); }
+  .zona:first-child:not(:last-child) .mosaico { grid-template-columns: repeat(2, 1fr); }
+}
 
 #avviso {
   position: fixed; right: 16px; bottom: 80px; left: 16px; z-index: 12; padding: 14px 16px;
@@ -504,6 +582,9 @@ select.campo { -webkit-appearance: none; appearance: none; }
   border: 4px solid var(--alto); border-top-color: var(--accento); animation: gira 1.1s linear infinite;
 }
 @keyframes gira { to { transform: rotate(360deg); } }
+/* La spiegazione serve solo se l'attesa dura: a ogni ricarica sarebbe un lampo di testo. */
+#attesa p { max-width: 320px; margin-top: 8px; font-size: 15px; line-height: 21px; animation: affiora .3s 5s backwards; }
+@keyframes affiora { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

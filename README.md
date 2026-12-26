@@ -56,10 +56,11 @@ Niente account, niente cloud e niente pubblicità: telefono e PC si parlano dire
 | **Mouse** | Lo schermo diventa un trackpad: due dita per scorrere, tre per cambiare finestra |
 | **Tastiera** | Tasti completi, più un campo per dettare o scrivere testi lunghi |
 | **Schede** | Vedi le schede aperte in Chrome, passi da una all'altra e le chiudi |
-| **Volumi** | Un cursore per ogni programma che sta suonando |
+| **Volumi** | In alto il volume del PC, sotto un cursore per ogni programma che sta suonando. Tocca l'icona accanto al cursore per silenziarlo, toccala di nuovo per riattivarlo |
 | **Monitor** | Carico di CPU e scheda video, RAM libera, watt e temperature, aggiornati di continuo |
 | **Sistema** | Blocca, sospendi, riavvia o spegni il PC, sempre con conferma |
-| **Secondo schermo** | Il telefono mostra il secondo monitor del PC e lo comandi con le dita ([in prova](#-in-prova)) |
+| **Schermi del PC** | Il telefono duplica un monitor del PC, o diventa uno schermo aggiuntivo, e lo comandi con le dita ([in prova](#-in-prova)) |
+| **Barra** | Decidi tu quali voci tenere sempre a portata di dito e quali mettere in **Altro** |
 | **Aspetto** | Verticale, orizzontale o automatico, colore a scelta, sfondo nero per schermi AMOLED |
 
 <table>
@@ -207,16 +208,24 @@ Poi chiudi la pulsantiera dall'icona vicino all'orologio, ripeti il comando `adb
 
 ### Dal telefono
 
-Tieni premuto un pulsante: tutti cominciano a tremare, come sulla Home di un telefono.
+**I pulsanti.** Tieni premuto un pulsante: tutti cominciano a tremare, come sulla Home di un telefono.
 
 - **trascina** per cambiare l'ordine
 - **lascialo sopra un altro** per creare una cartella
 - **✕** per eliminare, con conferma
 - **+** per aggiungere un programma, un sito, un'azione pronta, una scorciatoia o una cartella
 
+**Le voci della barra.** La barra mostra quattro voci, più **Altro** con tutte le restanti. Per scegliere quali:
+
+1. Tieni premuta una voce della barra, oppure apri **Altro** e tocca **Riordina**.
+2. Trascina una voce su un'altra: si scambiano di posto. Se preferisci, toccale una dopo l'altra.
+3. Chiudi con la **✕**. L'ordine è già salvato.
+
+Per esempio, se usi più i volumi del mouse, trascina **Volumi** su **Mouse**: Volumi passa nella barra e Mouse va in **Altro**. L'ordine vale anche quando scorri da una pagina all'altra con il dito. Gli schermi del PC restano sempre in fondo ad **Altro**.
+
 ### Dal PC
 
-Tutto sta in `config.yaml`, che nasce al primo avvio copiando `config.esempio.yaml`. Si apre anche dall'icona vicino all'orologio, con **Modifica i tasti**. Appena salvi, il telefono si aggiorna.
+Tutto sta in `config.yaml`, anche l'ordine delle voci: le prime quattro pagine del file sono quelle nella barra. Il file nasce al primo avvio copiando `config.esempio.yaml`. Si apre anche dall'icona vicino all'orologio, con **Modifica i tasti**. Appena salvi, il telefono si aggiorna.
 
 ```yaml
 - id: musica
@@ -258,22 +267,74 @@ Se usi Claude Code sul PC, una pagina del telefono può mostrarti quando ha fini
 
 Queste novità funzionano, ma sono recenti. L'app già pronta nella cartella `app` è ancora la versione 1.1 e **non le contiene**: per averle va compilata, come spiegato in fondo a questa sezione.
 
-### Secondo schermo touch
+### Schermi del PC sul telefono
 
-Il telefono mostra a tutto schermo il secondo monitor del PC, cursore compreso, e i tuoi tocchi arrivano a Windows come da un vero schermo touch.
+Il telefono può mostrare a tutto schermo uno schermo del PC, cursore compreso. I tuoi tocchi arrivano a Windows come da un vero schermo touch: puoi toccare, trascinare e fare doppio tocco.
 
-1. Collega al PC un secondo monitor, con lo schermo **esteso** e non duplicato.
-2. Sul telefono premi il tasto **Indietro** → **Secondo schermo (prova)**.
-3. Per uscire premi di nuovo **Indietro**.
+Tocca **Altro** nella barra. Sotto **Schermi del PC** trovi due tipi di voci:
 
-Sul Galaxy S7 va a 30 immagini al secondo, con poco più di 60 millesimi di secondo di ritardo, via cavo e via Wi-Fi. L'audio resta sul PC.
+<p align="center">
+  <img src="docs/schermate/altro.png" width="70%" alt="Il foglio Altro: in alto le pagine, sotto gli schermi del PC con Duplica monitor 1, Duplica monitor 2 e Schermo aggiuntivo">
+</p>
 
-Mostra un monitor che c'è già: non ne aggiunge uno nuovo a Windows. Con immagini in movimento il telefono lavora parecchio, quindi per usarlo a lungo tienilo in carica.
+| Voce | Cosa vedi | Quando serve | Cosa occorre |
+|---|---|---|---|
+| **Duplica monitor 1**, **Duplica monitor 2**… | Una **copia** di un monitor che hai già. Quello che tocchi sul telefono succede su quel monitor | Vedere e comandare il PC da un'altra parte della stanza | Niente altro |
+| **Schermo aggiuntivo** | Uno schermo **nuovo**, in più rispetto ai tuoi monitor, dove spostare le finestre | Tenere in vista una chat, la musica o un documento senza occupare i monitor | Un programma gratuito, da installare una volta |
 
-Per disattivarlo scrivi in `config.yaml`:
+Per uscire, in tutti e due i casi, premi il tasto **Indietro** del telefono.
+
+#### Duplicare un monitor
+
+Tocca **Altro**, poi **Duplica monitor 1** o **Duplica monitor 2**. C'è una voce per ogni monitor collegato: il numero 1 è quello principale di Windows. Se ne hai uno solo, la voce si chiama **Duplica monitor**.
+
+#### Preparare lo schermo aggiuntivo (una volta sola)
+
+Windows non sa creare da solo uno schermo che non esiste. Lo fa un programma gratuito di altri autori, [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver).
+
+1. Apri la [pagina dei download](https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/latest) e, sotto **Assets**, scarica il file che comincia con `VirtualDriverControl` e finisce con `x64.exe`.
+2. Aprilo e premi **Dashboard** nel menu a sinistra.
+3. Nel riquadro **Display driver lifecycle** premi **Download & install** e rispondi **Sì** alla richiesta di amministratore. I monitor possono lampeggiare per qualche secondo.
+4. Aspetta che in alto compaia **Driver online**. Lascia un solo schermo virtuale, come proposto. Poi puoi chiudere il programma.
+5. Sul telefono apri **Altro**: entro pochi secondi compare **Schermo aggiuntivo**.
+
+> [!WARNING]
+> È un driver, cioè una parte di Windows che lavora con la scheda video. Le sue istruzioni avvisano che, di rado, dopo un aggiornamento un monitor vero può restare nero, e chiedono di toglierlo prima di un aggiornamento importante della scheda video. Più sotto trovi come fare.
+
+#### Usare lo schermo aggiuntivo
+
+1. Tocca **Altro**, poi **Schermo aggiuntivo**. In un paio di secondi sul telefono compare un desktop vuoto.
+2. Portaci una finestra dal PC. Trascinala con il mouse oltre il bordo destro dell'ultimo monitor, oppure selezionala e premi `Win+Maiusc+→` finché arriva sul telefono.
+3. Usala con le dita o con il mouse del PC.
+4. Quando hai finito premi **Indietro**.
+
+Lo schermo aggiuntivo esiste solo mentre lo guardi. Due minuti dopo che l'hai chiuso si spegne da solo, e le finestre rimaste lì tornano sugli altri monitor: non ne perdi nessuna. Se lo riapri prima, le ritrovi dov'erano.
+
+Mentre è aperto puoi sistemarlo in **Impostazioni di Windows → Sistema → Schermo**:
+
+- **Posizione**: di solito compare a destra degli altri. Trascina il suo riquadro dove tieni il telefono, per esempio a sinistra. La pulsantiera se ne ricorda.
+- **Scritte troppo piccole**: seleziona il suo riquadro e porta **Ridimensionamento** al 150%.
+
+#### Togliere lo schermo aggiuntivo
+
+1. Fai clic con il tasto destro su **Start** e apri **Gestione dispositivi**.
+2. Apri **Schede video**, fai clic con il tasto destro su **Virtual Display Driver** e scegli **Disinstalla dispositivo**.
+3. Riavvia il PC.
+
+Se un monitor vero è rimasto nero, avvia Windows in **modalità provvisoria** e segui gli stessi passi. **Duplica monitor** continua a funzionare anche senza il driver.
+
+#### Buono a sapersi
+
+- Sul Galaxy S7 le immagini sono circa 30 al secondo, con un ritardo di 60-85 millesimi di secondo.
+- L'audio resta sul PC.
+- I film protetti, come quelli di Netflix, si vedono neri.
+- Se in Windows due monitor sono duplicati fra loro, valgono come uno solo.
+- Con immagini in movimento il telefono lavora parecchio: per usarlo a lungo tienilo in carica.
+
+Per togliere dal telefono tutte queste voci scrivi in `config.yaml`:
 
 ```yaml
-secondo_schermo: false
+schermi_pc: false
 ```
 
 ### App più leggera e più protetta
@@ -316,16 +377,16 @@ flowchart TB
 - **La chiave passa solo dal cavo.** 256 bit casuali, conservati sul telefono nel portachiavi di Android. Senza cavo e debug autorizzato non ci si abbina.
 - **Traffico cifrato e verificato** in entrambe le direzioni, con chiavi diverse per ogni collegamento. Chi è sulla stessa rete non legge, non modifica e non può fingersi il telefono.
 - **Le altre app del telefono restano fuori**, perché non hanno il lasciapassare della pagina.
-- **Per i pulsanti il telefono manda solo il nome**, mai un comando. Ogni pulsante nuovo viene controllato dal PC. Mouse, tastiera e secondo schermo mandano movimenti, tasti e tocchi.
+- **Per i pulsanti il telefono manda solo il nome**, mai un comando. Ogni pulsante nuovo viene controllato dal PC. Mouse, tastiera e schermi del PC mandano movimenti, tasti e tocchi.
 - **Nessun dato esce di casa.** Il PC usa Internet solo per scaricare una volta l'icona dei siti che aggiungi.
 
 Da sapere:
 
 - La pulsantiera funziona anche con il telefono bloccato: **chi lo ha in mano può usare il PC**. Non portarlo in giro collegato.
-- Con il secondo schermo aperto, chi guarda il telefono vede **tutto quello che c'è sul secondo monitor**. Se non ti serve, disattivalo con `secondo_schermo: false`.
+- Quando apri uno schermo del PC, chi guarda il telefono vede **tutto quello che c'è su quello schermo**. Se non ti serve, disattiva la funzione con `schermi_pc: false`.
 - Il debug USB resta acceso. Autorizza solo i tuoi computer.
 - Tieni la cartella in un posto dove possono scrivere solo i tuoi programmi, per esempio in `C:\`: quello che contiene parte insieme a Windows.
-- `wifi.json`, `claude.json` e `config.yaml` sono personali. Git li ignora: non condividerli.
+- `wifi.json`, `claude.json`, `schermo.json` e `config.yaml` sono personali. Git li ignora: non condividerli.
 
 ## 🩹 Problemi frequenti
 
@@ -337,9 +398,15 @@ Da sapere:
 | Via Wi-Fi non si collega | Ricollega il cavo per trenta secondi: l'indirizzo del telefono potrebbe essere cambiato |
 | «Finestra di amministratore» | Windows non accetta clic e tasti simulati nelle finestre avviate come amministratore |
 | Scorciatoie che non fanno nulla | Avvia con `uv run --isolated`: da certi dischi Windows riduce i privilegi del programma |
-| **Secondo schermo** non c'è nel menu | L'app pronta non lo contiene ancora: vedi [In prova](#-in-prova) |
-| «Al PC non è collegato un secondo monitor» | Collegane uno, poi premi `Win+P` e scegli **Estendi** |
-| «Il PC non riesce a mandare lo schermo» | Sblocca il PC e riapri il secondo schermo |
+| In **Altro** non ci sono gli schermi del PC | L'app pronta non li contiene ancora: vedi [In prova](#-in-prova) |
+| In **Altro** c'è **Duplica monitor** ma non **Schermo aggiuntivo** | Va [preparato una volta](#preparare-lo-schermo-aggiuntivo-una-volta-sola). Se l'hai già fatto, apri Virtual Driver Control e controlla che in alto ci sia **Driver online** |
+| Manca uno dei tuoi monitor | Premi `Win+P` e scegli **Estendi** |
+| Non trovo una finestra che era sullo schermo aggiuntivo | Aspetta due minuti dopo averlo chiuso: torna da sola su un altro monitor |
+| L'installazione del driver parla di `VCRUNTIME140.dll` | Installa **Visual C++ Redistributable** dal sito di Microsoft, poi riprova |
+| «Gli schermi del PC sono cambiati» | Un monitor è stato spostato, staccato o ha cambiato misura: riapri lo schermo da **Altro** |
+| «Il PC non riesce ad accendere lo schermo aggiuntivo» | Apri Virtual Driver Control e controlla che in alto ci sia scritto **Driver online** |
+| Un film di Netflix si vede nero | È la protezione anticopia dei video in streaming: il telefono non può mostrarli |
+| «Il PC non riesce a mandare lo schermo» | Sblocca il PC e riapri lo schermo |
 | Vuoi uscire dall'app | Tasto **Indietro** → **Schermata Home di Android** oppure **Impostazioni di Android** |
 
 Il registro dell'avvio automatico è in `registro.log`.
@@ -356,7 +423,7 @@ Se le avevi permesso di spegnere lo schermo, sul telefono cerca **Amministratori
 adb uninstall it.pulsantiera.s7
 ```
 
-Poi cancella la cartella `C:\Pulsantiera`.
+Poi cancella la cartella `C:\Pulsantiera`. Se avevi preparato lo schermo aggiuntivo, [togli anche il suo driver](#togliere-lo-schermo-aggiuntivo).
 
 ---
 
@@ -379,7 +446,7 @@ L'app, con **JDK 17** e **Android SDK 34**, dalla cartella `android`:
 | `pulsantiera/` | Programma per il PC, in Python (FastAPI, WebSocket) |
 | `pulsantiera/pagina/` | Interfaccia in HTML, CSS e JavaScript, senza framework |
 | `app/` | App per il telefono, già compilata |
-| `android/` | Sorgenti dell'app in Kotlin: schermo intero, ponte cifrato, secondo schermo, accensione e spegnimento dello schermo |
+| `android/` | Sorgenti dell'app in Kotlin: schermo intero, ponte cifrato, schermi del PC, accensione e spegnimento dello schermo |
 | `test/` | Test automatici |
 
 ## 📄 Licenza

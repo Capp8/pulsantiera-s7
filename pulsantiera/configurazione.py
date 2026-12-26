@@ -31,7 +31,7 @@ ICONE = {
     "cattura", "blocca", "terminale", "test", "controllo", "pacchetto", "internet",
     "attivita", "avvia", "cpu", "gpu", "disco", "telefono", "griglia", "casa", "strumenti",
     "mouse", "tastiera", "schede", "ram", "indicatori", "impostazioni", "spegni", "riavvia",
-    "sospendi", "schermo", "cartella", "precedente", "successivo", "volume_giu", "volume_su",
+    "sospendi", "schermo", "duplica", "schermo_aggiunto", "cartella", "precedente", "successivo", "volume_giu", "volume_su",
     "ripeti", "salva", "cerca", "stampa", "note", "cuore", "stella", "video", "musica", "foto",
     "finestra", "chiudi", "posta", "calendario", "chat", "codice", "gioco", "lavoro",
 }  # fmt: skip
@@ -56,7 +56,7 @@ class Pagina:
 class Config:
     pagine: tuple[Pagina, ...]
     wifi: bool = False
-    secondo_schermo: bool = True
+    schermi_pc: bool = True
     tasti: dict[str, Tasto] = field(init=False)
 
     def __post_init__(self):
@@ -212,14 +212,14 @@ def da_testo(testo: str) -> Config:
     pagine = dati.get("pagine") if isinstance(dati, dict) else None
     _esigi(isinstance(pagine, dict) and pagine, 'manca l\'elenco "pagine"')
 
-    ignoti = dati.keys() - {"pagine", "wifi", "secondo_schermo"}
+    ignoti = dati.keys() - {"pagine", "wifi", "schermi_pc"}
     _esigi(not ignoti, f"campo sconosciuto {', '.join(map(str, ignoti))}")
     wifi = dati.get("wifi", False)
     _esigi(isinstance(wifi, bool), '"wifi" deve essere true o false')
-    secondo = dati.get("secondo_schermo", True)
-    _esigi(isinstance(secondo, bool), '"secondo_schermo" deve essere true o false')
+    schermi_pc = dati.get("schermi_pc", True)
+    _esigi(isinstance(schermi_pc, bool), '"schermi_pc" deve essere true o false')
 
-    config = Config(tuple(_pagina(id_, p) for id_, p in pagine.items()), wifi, secondo)
+    config = Config(tuple(_pagina(id_, p) for id_, p in pagine.items()), wifi, schermi_pc)
     visti = set()
     for tasto in (t for p in config.pagine for t in tutti(p.tasti)):
         _esigi(tasto.id not in visti, f'id "{tasto.id}" usato due volte')
