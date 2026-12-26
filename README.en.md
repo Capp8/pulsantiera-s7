@@ -22,11 +22,12 @@
 </p>
 
 <p align="center">
+  <a href="https://capp8.github.io/pulsantiera-s7/en/"><b>Website</b></a> ·
   <a href="#-how-it-works">How it works</a> ·
   <a href="#-screenshots">Screenshots</a> ·
   <a href="#-installation">Installation</a> ·
   <a href="#-customizing">Customizing</a> ·
-  <a href="#-experimental">Experimental</a> ·
+  <a href="#-whats-new-in-12">What's new</a> ·
   <a href="#-security-and-privacy">Security</a> ·
   <a href="#-troubleshooting">Troubleshooting</a> ·
   <a href="#-license">License</a>
@@ -61,7 +62,8 @@ No account, no cloud, no ads: phone and PC talk to each other directly.
 | **Volumes** | The PC's volume at the top, then one slider for each app that is playing sound. Tap the icon next to a slider to mute it, tap it again to unmute |
 | **Monitor** | CPU and graphics card load, free RAM, watts and temperatures, constantly updated |
 | **System** | Lock, suspend, restart or shut down the PC, always with a confirmation |
-| **PC screens** | The phone mirrors one of the PC's monitors, or becomes an additional screen, and you control it with your fingers ([experimental](#-experimental)) |
+| **PC screens** | The phone mirrors one of the PC's monitors, or becomes an additional screen, and you control it with your fingers ([how to use it](#pc-screens-on-the-phone)) |
+| **Guida** ("Guide") | Eleven step-by-step guides and answers to common questions, on the phone and in Italian: **Altro → Guida** |
 | **Bar** | You decide which entries stay within reach and which go under **Altro** ("More") |
 | **Appearance** | Portrait, landscape or automatic, a choice of colors, black background for AMOLED screens |
 
@@ -265,9 +267,9 @@ If you use Claude Code on the PC, a page on the phone can show you when it has f
 
 ---
 
-## 🧪 Experimental
+## 🆕 What's new in 1.2
 
-These additions work, but they are recent. The ready-made app in the `app` folder is still version 1.1 and **does not include them**: to get them you need to build the app, as explained at the end of this section.
+The ready-made app in the `app` folder includes all of this. If you have 1.1, follow [Updating](#updating): the new version installs over the old one and your buttons stay where they are.
 
 ### PC screens on the phone
 
@@ -347,9 +349,19 @@ schermi_pc: false
 - **It limits strangers.** Without the cable it accepts connections only over Wi-Fi and in limited numbers, and those from your PC come first.
 - **It does not learn what you type.** The Android keyboard is asked not to remember the text.
 
-### How to get it
+### Guides and common questions in the app
 
-You need **JDK 17** and **Android SDK 34**. With the cable connected, from the `android` folder:
+Tap **Altro** ("More"), then **Guida** ("Guide") at the top. You will find step-by-step guides, with a button that takes you to the right page, and answers to the most common problems. They are in Italian and also open from **Impostazioni** ("Settings").
+
+<p align="center">
+  <img src="docs/schermate/guida.png" width="70%" alt="The guide on the phone: Guides and Common questions at the top, the list of guides below">
+</p>
+
+When the PC is off or does not answer, the phone shows «In attesa del PC» ("Waiting for the PC"): there you will find the **Non si collega?** ("Not connecting?") button, with the checks to make.
+
+### Building the app yourself
+
+You do not have to: it is only needed if you want to change it. You need **JDK 17** and **Android SDK 34**, set in the `ANDROID_HOME` variable. With the cable connected, from the `android` folder:
 
 ```powershell
 .\gradlew assembleDebug
@@ -392,6 +404,8 @@ Good to know:
 
 ## 🩹 Troubleshooting
 
+You can also find these on the [website](https://capp8.github.io/pulsantiera-s7/en/#faq), and in Italian on the phone, in **Altro → Guida**.
+
 | What you see | What to do |
 |---|---|
 | «In attesa del PC…» ("Waiting for the PC…") | Check that the icon is there next to the clock, then unplug the cable and plug it back in |
@@ -400,7 +414,7 @@ Good to know:
 | It does not connect over Wi-Fi | Connect the cable for thirty seconds: the phone's address may have changed |
 | «Finestra di amministratore» ("Administrator window") | Windows does not accept simulated clicks and keys in windows running as administrator |
 | Shortcuts that do nothing | Start it with `uv run --isolated`: on some drives Windows reduces the program's privileges |
-| The PC screens are not in **Altro** ("More") | The ready-made app does not include them yet: see [Experimental](#-experimental) |
+| The PC screens are not in **Altro** ("More") | You need app 1.2 or later: follow [Updating](#updating). If you already have it, check that `config.yaml` does not contain `schermi_pc: false` |
 | **Altro** shows **Duplica monitor** ("Mirror monitor") but not **Schermo aggiuntivo** ("Additional screen") | It must be [set up once](#setting-up-the-additional-screen-only-once). If you already did, open Virtual Driver Control and check that **Driver online** is shown at the top |
 | One of your monitors is missing | Press `Win+P` and choose **Extend** |
 | I cannot find a window that was on the additional screen | Wait two minutes after closing it: the window returns to another monitor by itself |

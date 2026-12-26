@@ -22,11 +22,12 @@
 </p>
 
 <p align="center">
+  <a href="https://capp8.github.io/pulsantiera-s7/"><b>Sito web</b></a> ·
   <a href="#-come-funziona">Come funziona</a> ·
   <a href="#-schermate">Schermate</a> ·
   <a href="#-installazione">Installazione</a> ·
   <a href="#-personalizzare">Personalizzare</a> ·
-  <a href="#-in-prova">In prova</a> ·
+  <a href="#-novità-della-12">Novità</a> ·
   <a href="#-sicurezza-e-privacy">Sicurezza</a> ·
   <a href="#-problemi-frequenti">Problemi frequenti</a> ·
   <a href="#-licenza">Licenza</a>
@@ -59,7 +60,8 @@ Niente account, niente cloud e niente pubblicità: telefono e PC si parlano dire
 | **Volumi** | In alto il volume del PC, sotto un cursore per ogni programma che sta suonando. Tocca l'icona accanto al cursore per silenziarlo, toccala di nuovo per riattivarlo |
 | **Monitor** | Carico di CPU e scheda video, RAM libera, watt e temperature, aggiornati di continuo |
 | **Sistema** | Blocca, sospendi, riavvia o spegni il PC, sempre con conferma |
-| **Schermi del PC** | Il telefono duplica un monitor del PC, o diventa uno schermo aggiuntivo, e lo comandi con le dita ([in prova](#-in-prova)) |
+| **Schermi del PC** | Il telefono duplica un monitor del PC, o diventa uno schermo aggiuntivo, e lo comandi con le dita ([come si usa](#schermi-del-pc-sul-telefono)) |
+| **Guida** | Undici guide passo per passo e le risposte alle domande frequenti, sul telefono: **Altro → Guida** |
 | **Barra** | Decidi tu quali voci tenere sempre a portata di dito e quali mettere in **Altro** |
 | **Aspetto** | Verticale, orizzontale o automatico, colore a scelta, sfondo nero per schermi AMOLED |
 
@@ -263,9 +265,9 @@ Se usi Claude Code sul PC, una pagina del telefono può mostrarti quando ha fini
 
 ---
 
-## 🧪 In prova
+## 🆕 Novità della 1.2
 
-Queste novità funzionano, ma sono recenti. L'app già pronta nella cartella `app` è ancora la versione 1.1 e **non le contiene**: per averle va compilata, come spiegato in fondo a questa sezione.
+L'app già pronta nella cartella `app` le contiene tutte. Se hai la 1.1, segui [Aggiornare](#aggiornare): la nuova si installa sopra la vecchia e i tuoi pulsanti restano al loro posto.
 
 ### Schermi del PC sul telefono
 
@@ -345,9 +347,19 @@ schermi_pc: false
 - **Limita gli estranei.** Accetta collegamenti senza cavo solo dal Wi-Fi, in numero limitato, e quelli del tuo PC hanno la precedenza.
 - **Non impara quello che scrivi.** Alla tastiera di Android viene chiesto di non memorizzare il testo.
 
-### Come averla
+### Guide e domande frequenti nell'app
 
-Servono **JDK 17** e **Android SDK 34**. Con il cavo collegato, dalla cartella `android`:
+Tocca **Altro**, poi **Guida** in alto. Trovi le guide passo per passo, con un pulsante che ti porta alla pagina giusta, e le risposte ai problemi più comuni. Si aprono anche da **Impostazioni**.
+
+<p align="center">
+  <img src="docs/schermate/guida.png" width="70%" alt="La guida sul telefono: in alto Guide e Domande frequenti, sotto l'elenco delle guide">
+</p>
+
+Quando il PC è spento o non risponde, il telefono mostra «In attesa del PC»: lì trovi il pulsante **Non si collega?**, con i controlli da fare.
+
+### Compilare l'app da te
+
+Non è necessario: serve solo se vuoi modificarla. Occorrono **JDK 17** e **Android SDK 34**, indicato nella variabile `ANDROID_HOME`. Con il cavo collegato, dalla cartella `android`:
 
 ```powershell
 .\gradlew assembleDebug
@@ -390,6 +402,8 @@ Da sapere:
 
 ## 🩹 Problemi frequenti
 
+Le trovi anche sul telefono, in **Altro → Guida → Domande frequenti**, e sul [sito](https://capp8.github.io/pulsantiera-s7/#faq).
+
 | Cosa vedi | Cosa fare |
 |---|---|
 | «In attesa del PC…» | Controlla che ci sia l'icona vicino all'orologio, poi stacca e riattacca il cavo |
@@ -398,7 +412,7 @@ Da sapere:
 | Via Wi-Fi non si collega | Ricollega il cavo per trenta secondi: l'indirizzo del telefono potrebbe essere cambiato |
 | «Finestra di amministratore» | Windows non accetta clic e tasti simulati nelle finestre avviate come amministratore |
 | Scorciatoie che non fanno nulla | Avvia con `uv run --isolated`: da certi dischi Windows riduce i privilegi del programma |
-| In **Altro** non ci sono gli schermi del PC | L'app pronta non li contiene ancora: vedi [In prova](#-in-prova) |
+| In **Altro** non ci sono gli schermi del PC | Serve l'app 1.2 o una più recente: segui [Aggiornare](#aggiornare). Se ce l'hai già, controlla che in `config.yaml` non ci sia `schermi_pc: false` |
 | In **Altro** c'è **Duplica monitor** ma non **Schermo aggiuntivo** | Va [preparato una volta](#preparare-lo-schermo-aggiuntivo-una-volta-sola). Se l'hai già fatto, apri Virtual Driver Control e controlla che in alto ci sia **Driver online** |
 | Manca uno dei tuoi monitor | Premi `Win+P` e scegli **Estendi** |
 | Non trovo una finestra che era sullo schermo aggiuntivo | Aspetta due minuti dopo averlo chiuso: torna da sola su un altro monitor |
