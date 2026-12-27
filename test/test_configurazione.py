@@ -26,6 +26,7 @@ def test_al_primo_avvio_si_parte_dall_esempio(tmp_path, monkeypatch):
     (tmp_path / server.ESEMPIO).write_bytes(ESEMPIO.read_bytes())
     monkeypatch.setattr(server, "FILE_CONFIG", tmp_path / "config.yaml")
     monkeypatch.setattr(scrivania, "privilegio_basso", lambda: False)  # su Mac chiederebbe il permesso
+    monkeypatch.setattr(server.programmi, "installato", lambda _: True, raising=False)
     monkeypatch.setattr(server.socket, "socket", lambda: (_ for _ in ()).throw(KeyboardInterrupt))
     with pytest.raises(KeyboardInterrupt):  # ci si ferma prima di aprire la porta
         server.avvia()

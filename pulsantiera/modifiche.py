@@ -102,6 +102,16 @@ if MAC:
     PRONTE = per_mac(PRONTE)
 
 
+def solo_presenti(testo: str, presente) -> str:
+    """Il file di esempio senza i tasti dei programmi che questo computer non ha."""
+
+    def scegli(tasto: re.Match) -> str:
+        programma = re.search(r"^ +programma: (.+)$", tasto[0], re.M)
+        return tasto[0] if not programma or presente(programma[1]) else ""
+
+    return re.sub(r"^ +- id: .*\n(?: +[^\s-].*\n)*", scegli, testo, flags=re.M)
+
+
 def _yaml() -> YAML:
     yaml = YAML()
     yaml.preserve_quotes = True

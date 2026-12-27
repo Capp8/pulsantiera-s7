@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from AppKit import NSWorkspace
 from Foundation import NSFileManager
 
 CARTELLE = ("/Applications", "/System/Applications", "~/Applications")
@@ -15,6 +16,11 @@ def _app() -> list[Path]:
         trovate += cartella.glob("*.app")
         trovate += (a for a in cartella.glob("*/*.app") if a.parent.suffix != ".app")
     return [a for a in trovate if not a.name.startswith(".")]
+
+
+def installato(programma: str) -> bool:
+    """Se il Mac ha questo programma, indicato con il nome o con il percorso come in config.yaml."""
+    return Path(programma).exists() or bool(NSWorkspace.sharedWorkspace().fullPathForApplication_(programma))
 
 
 def elenco() -> dict[str, dict]:

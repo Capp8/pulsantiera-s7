@@ -145,14 +145,24 @@ function distanza(g, tasto) {
    volte. Con "infinita" e "a schermate" il gesto è guidato da qui sotto, non dal browser;
    durante la modifica la lista è una sola e scorre normalmente. */
 function preparaLista(g) {
+  const eraFerma = g.classList.contains('schermate');
   cancelAnimationFrame(inerzia);
   corre = false;
-  g.querySelectorAll('.copia').forEach((c) => c.remove());
-  g.classList.toggle('lunga', g.elenco.length > SCHERMATA); // la riga dopo sporge: si vede che continua
+  if (scatto && scatto.g === g) scatto = null;
+  g.querySelectorAll('.copia, .segnaposto').forEach((c) => c.remove());
+  // La riga dopo sporge: si vede che continua. A schermate lo dicono i punti a lato.
+  g.classList.toggle('lunga', opzioni.lista !== 'schermate' && g.elenco.length > SCHERMATA);
   const lunga = modifica.attiva ? 0 : g.elenco.length;
   const infinita = opzioni.lista === 'infinita' && lunga >= SCHERMATA;
   g.classList.toggle('infinita', infinita);
-  g.classList.toggle('guidata', infinita || (opzioni.lista === 'schermate' && lunga > SCHERMATA));
+  const aSchermate = opzioni.lista === 'schermate' && lunga > SCHERMATA;
+  g.classList.toggle('schermate', aSchermate);
+  g.classList.toggle('guidata', infinita || aSchermate);
+  if (aSchermate) {
+    // Anche l'ultima schermata è intera, così ogni scatto è lungo uguale.
+    for (let i = g.elenco.length; i % SCHERMATA; i++) g.appendChild(crea('div', 'segnaposto'));
+    fissaSchermata(g, eraFerma ? g.schermata : Math.round(g.scrollTop / (altaSchermata(g) || 1)));
+  } else if (eraFerma) g.style.transform = '';
   if (!infinita) return;
   g.elenco.forEach((t, i) => {
     const copia = creaTasto(t);
@@ -187,8 +197,87 @@ function lancia(g, spinta) {
   inerzia = requestAnimationFrame(avanti);
 }
 
+/* --- "A schermate": otto tasti per volta --- */
+
+/* La lista segue il dito e, lasciata, scatta sulla schermata vicina come una molla appena smorzata.
+   g.y è dove si trova, in pixel, e può uscire dai bordi: lì la lista si tira come un elastico. */
+let scatto = null; // {g, resto}: la molla in corso, e quanto manca all'arrivo
+const MOLLA = 0.02; // rigidità, in radianti al millisecondo
+const FRENO = 0.8; // sotto 1 supera di poco l'arrivo e torna
+
+const altaSchermata = (g) => distanza(g, g.querySelectorAll('.tasto')[SCHERMATA]);
+const ultimaSchermata = (g) => Math.ceil(g.elenco.length / SCHERMATA) - 1;
+
+function portaSchermata(g, y) {
+  const dentro = Math.max(0, Math.min(y, ultimaSchermata(g) * altaSchermata(g)));
+  g.y = y;
+  g.scrollTop = dentro;
+  g.style.transform = y === dentro ? '' : 'translateY(' + (dentro - y) + 'px)';
+}
+
+function fissaSchermata(g, quale) {
+  g.schermata = Math.max(0, Math.min(quale || 0, ultimaSchermata(g)));
+  portaSchermata(g, g.schermata * altaSchermata(g));
+}
+
+function scatta(g, quale, spinta) {
+  const meta = Math.max(0, Math.min(quale, ultimaSchermata(g)));
+  if (meta !== g.schermata) vibra(12);
+  g.schermata = meta;
+  segnaPunti();
+  const mio = scatto = { g: g, resto: g.y - meta * altaSchermata(g) };
+  let v = spinta;
+  let prima = performance.now();
+  const avanti = (ora) => {
+    if (scatto !== mio || !g.isConnected) return;
+    for (let dt = Math.min(Math.max(ora - prima, 0), 50); dt > 0; dt -= 4) {
+      const h = Math.min(dt, 4);
+      v -= (MOLLA * MOLLA * mio.resto + 2 * FRENO * MOLLA * v) * h;
+      mio.resto += v * h;
+    }
+    prima = ora;
+    if (Math.abs(mio.resto) < 0.5 && Math.abs(v) < 0.02) {
+      scatto = null;
+      fissaSchermata(g, meta);
+      return;
+    }
+    portaSchermata(g, meta * altaSchermata(g) + mio.resto);
+    requestAnimationFrame(avanti);
+  };
+  requestAnimationFrame(avanti);
+}
+
+/* Il dito tira la lista, al più di una schermata per volta. */
+function tiraSchermata(g, y) {
+  const alta = altaSchermata(g);
+  const fondo = ultimaSchermata(g) * alta;
+  const voluta = Math.max((g.schermata - 1) * alta, Math.min(y, (g.schermata + 1) * alta));
+  const dentro = Math.max(0, Math.min(voluta, fondo));
+  portaSchermata(g, dentro + (voluta - dentro) / 3);
+}
+
+/* spinta è la velocità del dito quando lascia: un colpetto basta, se va dalla parte in cui ha tirato. */
+function lasciaSchermata(g, spinta) {
+  const tirata = g.y / altaSchermata(g) - g.schermata;
+  const verso = Math.sign(tirata);
+  const passo = Math.abs(spinta) > 0.3 ? (Math.sign(spinta) === verso ? verso : 0) : Math.abs(tirata) > 0.3 ? verso : 0;
+  scatta(g, g.schermata + passo, Math.max(-4, Math.min(spinta, 4)));
+}
+
+/* Un punto per schermata, sul bordo destro. */
+function segnaPunti() {
+  const punti = trova('punti');
+  const g = griglia();
+  const quanti = g && g.classList.contains('schermate') ? ultimaSchermata(g) + 1 : 0;
+  punti.hidden = !quanti;
+  while (punti.children.length > quanti) punti.lastChild.remove();
+  while (punti.children.length < quanti) punti.appendChild(crea('i'));
+  Array.prototype.forEach.call(punti.children, (p, i) => { p.className = i === g.schermata ? 'qui' : ''; });
+}
+
 function preparaListe() {
   document.querySelectorAll('.griglia').forEach(preparaLista);
+  segnaPunti();
 }
 window.addEventListener('resize', preparaListe);
 
@@ -225,12 +314,14 @@ function apriCartella(id) {
     g.classList.add('senza-tasti');
   }
   zona.hidden = false;
+  segnaPunti();
 }
 
 function chiudiCartella() {
   vista.cartella = null;
   trova('cartella').hidden = true;
   trova('cartella').textContent = '';
+  segnaPunti();
 }
 
 COSTRUISCI.tasti = (pagina, p) => {
@@ -579,6 +670,7 @@ function segnaPagina(indice) {
   sessionStorage.setItem('pagina', p.id);
   if (modifica.attiva && p.tipo !== 'tasti') chiudiModifica();
   disegnaTestata();
+  segnaPunti();
   diCosaVedo();
 }
 
@@ -704,7 +796,9 @@ pagine.addEventListener('transitionend', (e) => { if (e.target === pagine) asses
 
 function creaPagine(m) {
   const cartella = vista.cartella;
-  const scorrimento = pagine.children[vista.attuale] ? pagine.children[vista.attuale].scrollTop : 0;
+  const vecchia = pagine.children[vista.attuale];
+  const scorrimento = vecchia ? vecchia.scrollTop : 0;
+  const schermata = vecchia ? vecchia.schermata : 0;
   vista.pagine = m.pagine;
   vista.mac = m.sistema === 'macos';
   vista.info = m.info || {};
@@ -733,9 +827,11 @@ function creaPagine(m) {
     (vista.tasti[id].tasti || []).some((d) => d.id === modifica.unito));
   modifica.unito = null;
   if (cartella || unita) apriCartella(unita || cartella);
+  else if (griglia() && griglia().classList.contains('schermate')) fissaSchermata(griglia(), schermata);
   else if (pagine.children[vista.attuale]) pagine.children[vista.attuale].scrollTop = scorrimento;
   if (modifica.creato && griglia()) griglia().scrollTop = griglia().scrollHeight;
   modifica.creato = false;
+  segnaPunti();
   if (vista.ordine) vista.ordine();
 }
 
@@ -751,6 +847,10 @@ function inizioGesto(e) {
   if (corre) { // il dito ferma la lista che corre: non è un tocco sul tasto che passava
     cancelAnimationFrame(inerzia);
     corre = false;
+    const tasto = e.target.closest('.tasto');
+    if (tasto) tasto.dataset.tenuto = 'si';
+  }
+  if (scatto && Math.abs(scatto.resto) > 30) { // idem, se non è quasi arrivata
     const tasto = e.target.closest('.tasto');
     if (tasto) tasto.dataset.tenuto = 'si';
   }
@@ -773,7 +873,14 @@ function seguiGesto(e) {
     if (Math.max(Math.abs(gesto.dx), Math.abs(gesto.dy)) < 12) return;
     if (verticale ? !gesto.lista : vista.cartella) { gesto = null; return; }
     gesto.asse = verticale ? 'y' : 'x';
+    if (scatto && !verticale) { fissaSchermata(scatto.g, scatto.g.schermata); }
     if (!verticale) { assesta(); gesto.da = posizione; }
+    if (verticale && gesto.lista.classList.contains('schermate')) { // da qui, senza saltare i primi pixel
+      gesto.y = e.touches[0].clientY;
+      gesto.dy = 0;
+      gesto.alto = gesto.lista.y;
+    }
+    scatto = null;
   }
   if (gesto.asse === 'y') {
     const ora = performance.now();
@@ -783,7 +890,8 @@ function seguiGesto(e) {
     }
     gesto.ultimo = gesto.dy;
     gesto.istante = ora;
-    portaLista(gesto.lista, gesto.alto - gesto.dy);
+    if (gesto.lista.classList.contains('schermate')) tiraSchermata(gesto.lista, gesto.alto - gesto.dy);
+    else portaLista(gesto.lista, gesto.alto - gesto.dy);
     return;
   }
   const voluta = gesto.da - gesto.dx / pagine.clientWidth;
@@ -795,18 +903,15 @@ function fineGesto() {
   const g = gesto;
   gesto = null;
   if (!g || !g.asse) return;
-  if (g.asse === 'y' && g.lista.classList.contains('infinita')) {
-    if (performance.now() - g.istante < 80) lancia(g.lista, Math.max(-4, Math.min(g.spinta, 4)));
+  if (g.asse === 'y') {
+    const spinta = performance.now() - g.istante < 80 ? g.spinta : 0; // fermo prima di lasciare: nessuna
+    if (g.lista.classList.contains('schermate')) lasciaSchermata(g.lista, spinta);
+    else if (spinta) lancia(g.lista, Math.max(-4, Math.min(spinta, 4)));
     return;
   }
-  const mosso = g.asse === 'x' ? g.dx : g.dy;
-  const lungo = g.asse === 'x' ? pagine.clientWidth : g.lista.clientHeight;
-  const veloce = Math.abs(mosso) > 40 && Date.now() - g.ora < 300;
-  const passo = veloce || Math.abs(mosso) > lungo / 4 ? (mosso < 0 ? 1 : -1) : 0;
-  if (g.asse === 'x') { vaiA(Math.round(g.da) + passo, true); return; }
-  const alta = distanza(g.lista, g.lista.querySelectorAll('.tasto')[SCHERMATA]);
-  const meta = passo < 0 ? Math.ceil(g.alto / alta - 0.05) - 1 : Math.floor(g.alto / alta + 0.05) + passo;
-  g.lista.scrollTo({ top: passo ? meta * alta : g.alto, behavior: 'smooth' });
+  const veloce = Math.abs(g.dx) > 40 && Date.now() - g.ora < 300;
+  const passo = veloce || Math.abs(g.dx) > pagine.clientWidth / 4 ? (g.dx < 0 ? 1 : -1) : 0;
+  vaiA(Math.round(g.da) + passo, true);
 }
 
 [pagine, trova('testata'), barra, trova('cartella')].forEach((zona) => {

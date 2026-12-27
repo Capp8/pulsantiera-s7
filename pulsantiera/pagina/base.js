@@ -40,9 +40,12 @@ const AGGIORNA = {};
 const PREDEFINITE = {
   colore: 'blu', nero: false, vibrazione: true,
   velocita: 50, rotella: 50, naturale: true, tocco: true,
-  luminosita: 0, attenua: 5, lista: 'continua', infinito: false, avvisi: true
+  luminosita: 0, attenua: 5, lista: 'schermate', infinito: false, avvisi: true,
+  scatti: true // manca nelle opzioni salvate quando la lista predefinita era ancora "continua"
 };
-const opzioni = Object.assign({}, PREDEFINITE, JSON.parse(localStorage.getItem('opzioni') || '{}'));
+const salvate = JSON.parse(localStorage.getItem('opzioni') || '{}');
+if (salvate.lista === 'continua' && !salvate.scatti) delete salvate.lista;
+const opzioni = Object.assign({}, PREDEFINITE, salvate);
 
 function vibra(durata) {
   if (opzioni.vibrazione && navigator.vibrate) navigator.vibrate(durata || 18);

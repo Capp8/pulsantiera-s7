@@ -640,6 +640,9 @@ def avvia() -> None:
         log.warning(scrivania.SENZA_PRIVILEGIO)
     if not FILE_CONFIG.exists():  # primo avvio
         shutil.copyfile(FILE_CONFIG.with_name(ESEMPIO), FILE_CONFIG)
+        if MAC:
+            tutti = FILE_CONFIG.read_text(encoding="utf-8")
+            FILE_CONFIG.write_text(modifiche.solo_presenti(tutti, programmi.installato), encoding="utf-8")
     try:
         carica(FILE_CONFIG)
     except ErroreConfig as errore:

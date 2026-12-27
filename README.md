@@ -53,6 +53,7 @@ Niente account, niente cloud e niente pubblicità: telefono e PC si parlano dire
 | | |
 |---|---|
 | **Pulsanti** | Apri programmi e siti, lancia scorciatoie, accendi e spegni microfono, audio e telecamera |
+| **Schermate** | Con più di otto pulsanti scorri in verticale: gli altri arrivano con uno scatto, una schermata alla volta |
 | **Cartelle** | Trascina un pulsante sopra un altro e nasce una cartella, come sulla Home di un telefono |
 | **Mouse** | Lo schermo diventa un trackpad: due dita per scorrere, tre per cambiare finestra |
 | **Tastiera** | Tasti completi, più un campo per dettare o scrivere testi lunghi |
@@ -240,7 +241,7 @@ La trovi nella barra dei menu. `./avvio_automatico.sh --togli` toglie l'avvio au
 
 **Che cosa cambia rispetto a Windows.**
 
-- Le scorciatoie si scrivono con `cmd`, `alt` (Opzione), `ctrl` e `shift`: `cmd+shift+4`. I programmi si indicano per nome: `programma: "Safari"`. Gli esempi sono in `config.esempio.mac.yaml`.
+- Le scorciatoie si scrivono con `cmd`, `alt` (Opzione), `ctrl` e `shift`: `cmd+shift+4`. I programmi si indicano per nome: `programma: "Safari"`. Gli esempi sono in `config.esempio.mac.yaml`. Al primo avvio **Principale** contiene anche Claude, ChatGPT, Blender, Word, Visual Studio Code, WhatsApp e Telegram: quelli che non hai restano fuori.
 - **Volumi** mostra le uscite audio e il microfono: macOS non lascia regolare i singoli programmi.
 - Le temperature arrivano dai sensori del Mac, senza altri programmi. Cambiano da un modello all'altro.
 - Sul monitor duplicato un dito fa da mouse, tenuto fermo fa il clic destro, due dita scorrono.
