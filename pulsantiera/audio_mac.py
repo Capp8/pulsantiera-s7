@@ -6,6 +6,7 @@ i microfoni.
 
 import ctypes
 import hashlib
+import time
 from ctypes import POINTER, byref, c_float, c_uint32, c_void_p
 
 import objc
@@ -30,6 +31,9 @@ _coreaudio.AudioObjectSetPropertyData.argtypes = [c_uint32, _PP, c_uint32, c_voi
 SISTEMA = 1
 TUTTO, USCITA, ENTRATA = "glob", "outp", "inpt"
 VIRTUALE, VOLUME, MUTO = "vmvc", "volm", "mute"
+# I dispositivi che esistono solo come programma, per esempio quello di Teams, o che ne uniscono altri.
+FINTI = {int.from_bytes(t, "big") for t in (b"virt", b"grup")}
+OBBEDISCE_ENTRO = 1  # secondi
 
 # Ciò che il telefono può regolare: id -> (dispositivo, ambito), rifatto a ogni lettura.
 _regolabili: dict[str, tuple[int, str]] = {}
@@ -196,9 +200,15 @@ def accendi_audio(acceso: bool) -> None:
     _ammutolisci(_predefinito(USCITA), USCITA, not acceso)
 
 
+def _microfoni() -> list[int]:
+    """Quelli veri, più il predefinito: quelli finti dicono di spegnersi e restano accesi."""
+    predefinito = _predefinito(ENTRATA)
+    return [d for d in _dispositivi(ENTRATA) if d == predefinito or _leggi(d, "tran") not in FINTI]
+
+
 def microfono_acceso() -> bool | None:
     """Vero se almeno un microfono è aperto: "spento" deve voler dire tutti spenti."""
-    predefinito, tutti = _predefinito(ENTRATA), _dispositivi(ENTRATA)
+    predefinito, tutti = _predefinito(ENTRATA), _microfoni()
     comandabili = [m for m in tutti if _comandabile(m, ENTRATA)]
     if not comandabili:
         return None
@@ -207,6 +217,14 @@ def microfono_acceso() -> bool | None:
 
 
 def accendi_microfono(acceso: bool) -> None:
-    for microfono in _dispositivi(ENTRATA):
-        if _comandabile(microfono, ENTRATA):
-            _ammutolisci(microfono, ENTRATA, not acceso)
+    cambiati = [m for m in _microfoni() if _comandabile(m, ENTRATA) and _muto(m, ENTRATA) == acceso]
+    for microfono in cambiati:
+        _ammutolisci(microfono, ENTRATA, not acceso)
+    entro = time.monotonic() + OBBEDISCE_ENTRO
+    while not acceso and microfono_acceso():
+        if time.monotonic() > entro:  # meglio dirlo che lasciarne spenti solo alcuni
+            for microfono in cambiati:
+                _ammutolisci(microfono, ENTRATA, False)
+            nome = _testo(_predefinito(ENTRATA) or 0, "lnam")
+            raise OSError(f"{nome or 'il microfono'} non si può spegnere da qui")
+        time.sleep(0.05)

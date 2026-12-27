@@ -81,7 +81,8 @@ class MainActivity : Activity() {
     }
 
     private val orientamenti = listOf(
-        "Orizzontale" to ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
+        // Nei due versi, seguendo il telefono; i capovolti restano fermi.
+        "Orizzontale" to ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
         "Orizzontale capovolto" to ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE,
         "Verticale" to ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
         "Verticale capovolto" to ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT,

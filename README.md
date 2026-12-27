@@ -63,7 +63,7 @@ Niente account, niente cloud e niente pubblicità: telefono e PC si parlano dire
 | **Schermi del PC** | Il telefono duplica un monitor del PC, o diventa uno schermo aggiuntivo, e lo comandi con le dita ([come si usa](#schermi-del-pc-sul-telefono)) |
 | **Guida** | Undici guide passo per passo e le risposte alle domande frequenti, sul telefono: **Altro → Guida** |
 | **Barra** | Decidi tu quali voci tenere sempre a portata di dito e quali mettere in **Altro** |
-| **Aspetto** | Verticale, orizzontale o automatico, colore a scelta, sfondo nero per schermi AMOLED |
+| **Aspetto** | Verticale, orizzontale (in tutti e due i versi) o automatico, colore a scelta, sfondo nero per schermi AMOLED |
 
 <table>
   <tr>
@@ -106,7 +106,7 @@ Prese da un Galaxy S7 vero, con dati di esempio.
 - un telefono con **Android 8 o successivo**, di qualsiasi marca
 - un **cavo USB** che trasmetta anche i dati, non solo la corrente
 
-È provata su Windows 11 con un Galaxy S7 (Android 8), e su un Mac Apple Silicon (macOS 27) con telefoni simulati (Android 14 e 16). Su Windows 10 dovrebbe andare, ma non è stata provata.
+È provata su Windows 11 con un Galaxy S7 (Android 8), e su un Mac Apple Silicon (macOS 27) con un Galaxy S10 (Android 12) e telefoni simulati (Android 14 e 16). Su Windows 10 dovrebbe andare, ma non è stata provata.
 
 ### 1. Prepara il PC
 

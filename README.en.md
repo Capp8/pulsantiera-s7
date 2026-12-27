@@ -65,7 +65,7 @@ No account, no cloud, no ads: phone and PC talk to each other directly.
 | **PC screens** | The phone mirrors one of the PC's monitors, or becomes an additional screen, and you control it with your fingers ([how to use it](#pc-screens-on-the-phone)) |
 | **Guida** ("Guide") | Eleven step-by-step guides and answers to common questions, on the phone and in Italian: **Altro → Guida** |
 | **Bar** | You decide which entries stay within reach and which go under **Altro** ("More") |
-| **Appearance** | Portrait, landscape or automatic, a choice of colors, black background for AMOLED screens |
+| **Appearance** | Portrait, landscape (either way round) or automatic, a choice of colors, black background for AMOLED screens |
 
 <table>
   <tr>
@@ -108,7 +108,7 @@ Taken on a real Galaxy S7, with sample data.
 - a phone with **Android 8 or later**, of any brand
 - a **USB cable** that carries data, not just power
 
-Tested on Windows 11 with a Galaxy S7 (Android 8), and on an Apple Silicon Mac (macOS 27) with emulated phones (Android 14 and 16). It should work on Windows 10, but that has not been tested.
+Tested on Windows 11 with a Galaxy S7 (Android 8), and on an Apple Silicon Mac (macOS 27) with a Galaxy S10 (Android 12) and emulated phones (Android 14 and 16). It should work on Windows 10, but that has not been tested.
 
 ### 1. Set up the PC
 

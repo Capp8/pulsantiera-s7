@@ -8,7 +8,7 @@ if not MAC:
     pytest.skip("solo su macOS", allow_module_level=True)
 
 import Quartz
-from pulsantiera import h264_mac, loghi_mac, mac, modifiche, sensori_mac, siti
+from pulsantiera import h264_mac, interruttori, loghi_mac, mac, modifiche, sensori_mac, siti
 from pulsantiera.piattaforma import audio, carichi, energia, programmi, schede, temperature
 from pulsantiera.tocco import GIU, MUOVE, SCALA, SU, Tocco
 from pulsantiera.tocco_mac import LUNGO, Mano
@@ -274,6 +274,45 @@ def test_volumi():
         assert riga["nome"] and 0 <= riga["livello"] <= 100 and isinstance(riga["muto"], bool)
     assert audio.audio_acceso() in (True, False, None)
     assert audio.microfono_acceso() in (True, False, None)
+
+
+@pytest.fixture
+def microfoni(monkeypatch):
+    """Tre microfoni inventati: id -> muto. Quello di Teams dice di sì e resta acceso."""
+    muti, tipi = {1: 0, 2: 0, 3: None}, {1: b"bltn", 2: b"virt", 3: b"ccwd"}
+
+    def scrivi(quale, proprieta, ambito, valore):
+        if quale != 2:
+            muti[quale] = valore.value
+
+    monkeypatch.setattr(audio, "OBBEDISCE_ENTRO", 0)
+    monkeypatch.setattr(audio, "_dispositivi", lambda ambito: list(muti))
+    monkeypatch.setattr(audio, "_predefinito", lambda ambito: 1)
+    monkeypatch.setattr(audio, "_regolabile", lambda quale, *_: muti[quale] is not None)
+    monkeypatch.setattr(audio, "_cursori", lambda *_: [])
+    monkeypatch.setattr(audio, "_testo", lambda *_: "Teams")
+    monkeypatch.setattr(audio, "_scrivi", scrivi)
+    monkeypatch.setattr(
+        audio,
+        "_leggi",
+        lambda quale, cosa, *_: int.from_bytes(tipi[quale], "big") if cosa == "tran" else muti[quale],
+    )
+    return muti
+
+
+def test_un_microfono_finto_non_nasconde_che_gli_altri_sono_spenti(microfoni):
+    interruttori.commuta("microfono")
+    assert microfoni[1] == 1 and audio.microfono_acceso() is False
+    interruttori.commuta("microfono")
+    assert microfoni[1] == 0 and audio.microfono_acceso() is True
+
+
+@pytest.mark.parametrize("ostinato", [2, 3])
+def test_se_quello_in_uso_non_si_spegne_lo_si_dice(microfoni, monkeypatch, ostinato):
+    monkeypatch.setattr(audio, "_predefinito", lambda ambito: ostinato)
+    with pytest.raises(OSError, match="Teams non si può spegnere"):
+        interruttori.commuta("microfono")
+    assert microfoni[1] == 0  # gli altri tornano com'erano
 
 
 def test_temperature_e_carichi():
