@@ -443,6 +443,7 @@ AGGIORNA.volumi = (pagina, righe) => {
 /* --- Volume a tutto schermo, tenendo premuto Audio --- */
 
 const ALZA_ANCORA = 420, ALZA_OGNI = 110; // ms: tenendo premuto + o - il volume continua a muoversi
+const VOLUME_RESTA = 10000; // ms senza tocchi, poi la schermata si chiude da sola
 let mostraVolume = null; // scrive il livello nella schermata aperta
 
 /* Due tasti grandi sopra la pagina, che si intravede sotto: toccarla chiude, come in ogni foglio. */
@@ -462,10 +463,12 @@ function foglioVolume() {
 
   let ancora = null;
   const ferma = () => { clearTimeout(ancora); clearInterval(ancora); };
+  let sparisce = null;
+  const aspetta = () => { clearTimeout(sparisce); sparisce = setTimeout(chiudiFoglio, VOLUME_RESTA); };
   const tasti = [['meno', 'Abbassa il volume', -5], ['piu', 'Alza il volume', 5]].map(([segno, nome, passo]) => {
     const b = bottone('alza', '', () => {}, segno);
     b.setAttribute('aria-label', nome);
-    const muovi = () => { vibra(8); manda({ alza: passo }); };
+    const muovi = () => { aspetta(); vibra(8); manda({ alza: passo }); };
     b.addEventListener('pointerdown', () => {
       ferma();
       b.classList.add('premuto');
@@ -481,7 +484,8 @@ function foglioVolume() {
   [tasti[0], livello, tasti[1]].forEach((e) => foglio.appendChild(e));
   foglio.className = 'volume';
   foglio.hidden = false;
-  alChiudere = () => { ferma(); mostraVolume = null; };
+  alChiudere = () => { ferma(); clearTimeout(sparisce); mostraVolume = null; };
+  aspetta();
   mostraVolume = (m) => {
     const si = m.livello !== null;
     foglio.classList.toggle('zitto', !si || m.muto);
@@ -913,6 +917,7 @@ function creaPagine(m) {
   modifica.creato = false;
   segnaPunti();
   if (vista.ordine) vista.ordine();
+  if (claude.daAprire) window.apriClaude();
 }
 
 COSTRUISCI.volumi = () => {};

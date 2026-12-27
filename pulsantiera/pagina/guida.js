@@ -58,12 +58,12 @@ const GUIDE = [
     passi: ['In alto c\'è il volume di tutto il PC, sotto quello di ogni programma che usa l\'audio.',
       'Trascina il cursore, oppure tocca il punto che vuoi.',
       'Tocca l\'icona accanto al cursore per silenziare. Toccala di nuovo per riattivare l\'audio.',
-      'Più in fretta: tieni premuto il pulsante Audio e tocca + o -. Per chiudere tocca fuori.'],
+      'Più in fretta: tieni premuto il pulsante Audio e tocca + o -. Per chiudere tocca fuori, oppure aspetta dieci secondi.'],
     mac: {
       passi: ['In alto c\'è il volume di tutto il Mac, sotto le altre uscite che stanno suonando e il microfono.',
         'Trascina il cursore, oppure tocca il punto che vuoi.',
         'Tocca l\'icona accanto al cursore per silenziare. Toccala di nuovo per riattivare l\'audio.',
-        'Più in fretta: tieni premuto il pulsante Audio e tocca + o -. Per chiudere tocca fuori.'],
+        'Più in fretta: tieni premuto il pulsante Audio e tocca + o -. Per chiudere tocca fuori, oppure aspetta dieci secondi.'],
       nota: 'macOS non lascia regolare il volume dei singoli programmi.'
     },
     azione: ['Apri i volumi', () => apriPagina('volumi'), () => indicePagina('volumi') >= 0]

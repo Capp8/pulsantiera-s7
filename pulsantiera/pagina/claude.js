@@ -1,7 +1,7 @@
 /* Avvisi di Claude Code e risposte alle sue domande. */
 'use strict';
 
-const claude = { avvisi: [], domanda: null, attesa: 60, visto: null, domandaVista: 0 };
+const claude = { avvisi: [], domanda: null, attesa: 60, visto: null, domandaVista: 0, daAprire: false };
 const SEGNO_AVVISO = { permesso: 'blocca', finito: 'controllo', avviso: 'chat' };
 
 COSTRUISCI.claude = (pagina) => {
@@ -117,8 +117,14 @@ function arrivaClaude(m) {
   }
   vibra(domanda ? [60, 80, 60] : 60);
   luceNormale();
-  if (vista.attuale === indice) return;
-  // Se nessuno sta usando la pulsantiera si apre da sola; altrimenti resta un segno.
-  if (Date.now() - ultimoTocco > 30000 && !modifica.attiva) vaiA(indice, false);
-  else { vista.novita = indice; segnaBarra(); }
+  // La schermata non cambia mai da sola: resta un segno, e la pagina si apre toccando la notifica.
+  if (vista.attuale !== indice) { vista.novita = indice; segnaBarra(); }
 }
+
+/* Toccata la notifica: lo chiede l'app. Se le pagine non sono ancora arrivate dal PC, si apre appena arrivano. */
+window.apriClaude = () => {
+  claude.daAprire = !vista.pagine.length;
+  if (claude.daAprire) return;
+  if (!contoAperto) chiudiFoglio(); // chiudere il conto alla rovescia annullerebbe lo spegnimento
+  apriPagina('claude');
+};

@@ -27,7 +27,7 @@
   <a href="#-screenshots">Screenshots</a> ·
   <a href="#-installation">Installation</a> ·
   <a href="#-customizing">Customizing</a> ·
-  <a href="#-whats-new-in-12">What's new</a> ·
+  <a href="#-whats-new-in-13">What's new</a> ·
   <a href="#-security-and-privacy">Security</a> ·
   <a href="#-troubleshooting">Troubleshooting</a> ·
   <a href="#-license">License</a>
@@ -60,7 +60,7 @@ No account, no cloud, no ads: phone and PC talk to each other directly.
 | **Mouse** | The screen becomes a trackpad: two fingers to scroll, three to switch windows |
 | **Keyboard** | All the keys, plus a field for dictating or typing longer text |
 | **Tabs** | See the tabs open in Chrome, switch between them and close them |
-| **Volumes** | The PC's volume at the top, then one slider for each app that is playing sound. Tap the icon next to a slider to mute it, tap it again to unmute. Press and hold the **Audio** button for a full-screen + and - |
+| **Volumes** | The PC's volume at the top, then one slider for each app that is playing sound. Tap the icon next to a slider to mute it, tap it again to unmute. Press and hold the **Audio** button for a full-screen + and -, which disappear after ten seconds without a touch |
 | **Monitor** | CPU and graphics card load, free RAM, watts and temperatures, constantly updated |
 | **System** | Lock, suspend, restart or shut down the PC, always with a confirmation |
 | **PC screens** | The phone mirrors one of the PC's monitors, or becomes an additional screen, and you control it with your fingers ([how to use it](#pc-screens-on-the-phone)) |
@@ -311,11 +311,22 @@ Readings the PC cannot provide are flagged, and everything else still works.
 
 If you use Claude Code on the PC, a page on the phone can show you when it has finished and let you answer its questions. Add a page with `tipo: claude` to `config.yaml`, then an `http` hook to `http://127.0.0.1:8765/claude` for the `Notification`, `Stop` and `PreToolUse` (`AskUserQuestion` only) events, with the `X-Pulsantiera` header set to the key written in `claude.json`. Permission requests are shown, but can only be approved on the PC.
 
+When a notification arrives the phone stays on the screen you are on: the Claude page opens only if you tap the notification.
+
 ---
 
-## 🆕 What's new in 1.2
+## 🆕 What's new in 1.3
 
-The ready-made app in the `app` folder includes all of this. If you have 1.1, follow [Updating](#updating): the new version installs over the old one and your buttons stay where they are.
+The ready-made app in the `app` folder includes all of this. If you have an earlier version, follow [Updating](#updating): the new one installs over it and your buttons stay where they are.
+
+- **It works with a Mac too**, and with Android phones of other brands ([instructions for Mac](#on-a-mac)).
+- **Buttons by screens.** With more than eight buttons, swipe vertically: the others snap into place, eight at a time. To get the previous list back choose **Continua** ("Continuous") in **Impostazioni → Scorrimento** ("Settings → Scrolling").
+- **Add is always there.** After the last button there is a **+** tile: you no longer need to press and hold.
+- **Full-screen volume.** Press and hold **Audio** and tap + or -. The screen closes by itself after ten seconds without a touch.
+- **Claude Code notifications no longer change the screen.** Its page opens only if you tap the notification.
+- **Landscape either way round.** The picture turns by itself if you flip the phone.
+
+## What's new in 1.2
 
 ### PC screens on the phone
 

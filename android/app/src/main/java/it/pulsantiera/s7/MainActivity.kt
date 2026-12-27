@@ -50,6 +50,7 @@ private const val OGNI_MS = 5_000L
 private const val OGNI_MS_DIETRO = 30_000L
 private const val SPEGNI_DOPO_MS = 15_000L
 private const val CANALE_AVVISI = "avvisi"
+private const val APRI_CLAUDE = "apri_claude"
 
 /**
  * La pulsantiera a schermo intero. Controlla ogni tanto, e appena qualcosa cambia, se il PC
@@ -74,6 +75,7 @@ class MainActivity : Activity() {
     private var ultimaRisposta = SystemClock.elapsedRealtime()
     private var giaSpento = false
     private var avvisoInAttesa: Pair<String, String>? = null
+    private var claudeDaAprire = false
 
     private companion object {
         // Uno per tutta l'app: le porte restano sue anche se Android ricrea la finestra.
@@ -126,6 +128,27 @@ class MainActivity : Activity() {
         // Il ponte serve solo chi porta questo lasciapassare: la pagina e questa app.
         CookieManager.getInstance().setCookie(PC, "${mio.lasciapassare}; Path=/; HttpOnly")
         thread(name = "controllo-pc", isDaemon = true) { controllaPc(mio) }
+        if (stato == null) guardaSeNotifica(intent) // ricreata da Android, la notifica è già stata aperta
+    }
+
+    override fun onNewIntent(nuovo: Intent) {
+        super.onNewIntent(nuovo)
+        guardaSeNotifica(nuovo)
+    }
+
+    /** Un avviso di Claude non cambia schermata: alla sua pagina porta solo il tocco sulla notifica. */
+    private fun guardaSeNotifica(intento: Intent) {
+        if (!intento.getBooleanExtra(APRI_CLAUDE, false)) return
+        chiudiSchermo()
+        claudeDaAprire = true
+        apriClaude()
+    }
+
+    /** Se la pagina non è ancora pronta ci riprova onPageFinished. */
+    private fun apriClaude() {
+        if (!claudeDaAprire || attesa.visibility == View.VISIBLE) return
+        claudeDaAprire = false
+        pagina.evaluateJavascript("window.apriClaude && window.apriClaude()", null)
     }
 
     /** La tastiera di Android non impara le parole scritte qui: possono essere password del PC. */
@@ -332,7 +355,10 @@ class MainActivity : Activity() {
         }
 
         override fun onPageFinished(vista: WebView, indirizzo: String) {
-            if (!paginaRotta && collegato && indirizzo.startsWith(PC)) attesa.visibility = View.GONE
+            if (!paginaRotta && collegato && indirizzo.startsWith(PC)) {
+                attesa.visibility = View.GONE
+                apriClaude()
+            }
         }
     }
 
@@ -463,7 +489,8 @@ class MainActivity : Activity() {
             NotificationChannel(CANALE_AVVISI, "Avvisi di Claude", NotificationManager.IMPORTANCE_HIGH),
         )
         val torna = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+            this, 0, Intent(this, MainActivity::class.java).putExtra(APRI_CLAUDE, true),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         centro.notify(
             1,

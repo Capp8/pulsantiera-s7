@@ -27,7 +27,7 @@
   <a href="#-schermate">Schermate</a> ·
   <a href="#-installazione">Installazione</a> ·
   <a href="#-personalizzare">Personalizzare</a> ·
-  <a href="#-novità-della-12">Novità</a> ·
+  <a href="#-novità-della-13">Novità</a> ·
   <a href="#-sicurezza-e-privacy">Sicurezza</a> ·
   <a href="#-problemi-frequenti">Problemi frequenti</a> ·
   <a href="#-licenza">Licenza</a>
@@ -58,7 +58,7 @@ Niente account, niente cloud e niente pubblicità: telefono e PC si parlano dire
 | **Mouse** | Lo schermo diventa un trackpad: due dita per scorrere, tre per cambiare finestra |
 | **Tastiera** | Tasti completi, più un campo per dettare o scrivere testi lunghi |
 | **Schede** | Vedi le schede aperte in Chrome, passi da una all'altra e le chiudi |
-| **Volumi** | In alto il volume del PC, sotto un cursore per ogni programma che sta suonando. Tocca l'icona accanto al cursore per silenziarlo, toccala di nuovo per riattivarlo. Tenendo premuto il pulsante **Audio** compaiono + e - a tutto schermo |
+| **Volumi** | In alto il volume del PC, sotto un cursore per ogni programma che sta suonando. Tocca l'icona accanto al cursore per silenziarlo, toccala di nuovo per riattivarlo. Tenendo premuto il pulsante **Audio** compaiono + e - a tutto schermo, che spariscono dopo dieci secondi senza tocchi |
 | **Monitor** | Carico di CPU e scheda video, RAM libera, watt e temperature, aggiornati di continuo |
 | **Sistema** | Blocca, sospendi, riavvia o spegni il PC, sempre con conferma |
 | **Schermi del PC** | Il telefono duplica un monitor del PC, o diventa uno schermo aggiuntivo, e lo comandi con le dita ([come si usa](#schermi-del-pc-sul-telefono)) |
@@ -309,11 +309,22 @@ Le voci che il PC non sa leggere vengono segnalate, il resto funziona lo stesso.
 
 Se usi Claude Code sul PC, una pagina del telefono può mostrarti quando ha finito e lasciarti rispondere alle sue domande. Aggiungi in `config.yaml` una pagina con `tipo: claude`, poi un hook di tipo `http` verso `http://127.0.0.1:8765/claude` per gli eventi `Notification`, `Stop` e `PreToolUse` (solo `AskUserQuestion`), con l'intestazione `X-Pulsantiera` uguale alla chiave scritta in `claude.json`. I permessi si vedono ma si approvano solo sul PC.
 
+Quando arriva un avviso il telefono resta sulla schermata in cui sei: la pagina di Claude si apre solo se tocchi la notifica.
+
 ---
 
-## 🆕 Novità della 1.2
+## 🆕 Novità della 1.3
 
-L'app già pronta nella cartella `app` le contiene tutte. Se hai la 1.1, segui [Aggiornare](#aggiornare): la nuova si installa sopra la vecchia e i tuoi pulsanti restano al loro posto.
+L'app già pronta nella cartella `app` le contiene tutte. Se hai una versione precedente, segui [Aggiornare](#aggiornare): la nuova si installa sopra la vecchia e i tuoi pulsanti restano al loro posto.
+
+- **Va anche con un Mac**, e con telefoni Android di altre marche ([istruzioni per Mac](#su-mac)).
+- **Pulsanti a schermate.** Con più di otto pulsanti scorri in verticale: gli altri arrivano con uno scatto, otto alla volta. Per riavere la lista di prima scegli **Continua** in **Impostazioni → Scorrimento**.
+- **Aggiungi è sempre lì.** Dopo l'ultimo pulsante c'è una piastrella **+**: non serve più tenere premuto.
+- **Volume a tutto schermo.** Tieni premuto **Audio** e tocca + o -. La schermata si chiude da sola dopo dieci secondi senza tocchi.
+- **Gli avvisi di Claude Code non cambiano più schermata.** La sua pagina si apre solo se tocchi la notifica.
+- **Orizzontale nei due versi.** L'immagine si gira da sola se capovolgi il telefono.
+
+## Novità della 1.2
 
 ### Schermi del PC sul telefono
 
