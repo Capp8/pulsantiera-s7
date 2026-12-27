@@ -200,6 +200,20 @@ def accendi_audio(acceso: bool) -> None:
     _ammutolisci(_predefinito(USCITA), USCITA, not acceso)
 
 
+def regola_audio(passo: int) -> tuple[int, bool] | None:
+    """Sposta il volume dell'uscita principale e dice livello e muto. Alzarlo toglie il muto."""
+    uscita = _predefinito(USCITA)
+    if not uscita or _livello(uscita, USCITA) is None:
+        return None
+    if passo > 0 and _muto(uscita, USCITA):
+        _ammutolisci(uscita, USCITA, False)
+    livello = round((_livello(uscita, USCITA) or 0) * 100)
+    if passo:
+        livello = max(0, min(livello + passo, 100))
+        _imposta(uscita, USCITA, livello / 100)
+    return livello, _muto(uscita, USCITA)
+
+
 def _microfoni() -> list[int]:
     """Quelli veri, più il predefinito: quelli finti dicono di spegnersi e restano accesi."""
     predefinito = _predefinito(ENTRATA)

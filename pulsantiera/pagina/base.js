@@ -147,8 +147,11 @@ function chiudiFoglio() {
   if (chiuso) chiuso();
 }
 
+/* Fuori dal foglio, un tocco lo chiude. Non quello che lo ha aperto tenendo premuto: era cominciato altrove. */
+let toccato = null;
+document.addEventListener('pointerdown', (e) => { toccato = e.target; }, true);
 trova('foglio').addEventListener('click', (e) => {
-  if (e.target.id === 'foglio') chiudiFoglio();
+  if (e.target.id === 'foglio' && toccato === e.target) chiudiFoglio();
 });
 
 /* Domanda con un sì: pericolo la colora di rosso. */

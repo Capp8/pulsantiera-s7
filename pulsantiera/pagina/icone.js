@@ -70,6 +70,7 @@ var SEGNI = {
   indietro: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   avanti: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   piu: '<path d="M12 5v14M5 12h14"/>',
+  meno: '<path d="M5 12h14"/>',
   chiudi: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   wifi: '<path d="M2.5 9.5a14 14 0 0 1 19 0M6 13.2a9 9 0 0 1 12 0M9.3 16.8a4 4 0 0 1 5.4 0M12 20h.01"/>',
   cavo: '<path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4"/>',

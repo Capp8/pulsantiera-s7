@@ -141,6 +141,23 @@ def test_volumi_accettano_solo_valori_validi(client, monkeypatch):
     assert chiamate == [("x", 40), ("x",)]
 
 
+def test_il_volume_a_tutto_schermo(client, monkeypatch):
+    chiamate = []
+    monkeypatch.setattr(server.audio, "regola_audio", lambda passo: chiamate.append(passo) or (40 + passo, False))
+    server.usa(Config((Pagina("p", "P", (Tasto("a", "Audio", interruttore="audio"), Tasto("b", "B", "exit 0"))),)))
+    with apri(client) as ws:
+        assert [t["volume"] for t in ws.receive_json()["pagine"][0]["tasti"]] == [True, False]
+        for passo in (11, -11, True, "5", 5.5, None):
+            ws.send_json({"alza": passo})
+        for passo in (0, 5, -5):
+            ws.send_json({"alza": passo})
+            assert ws.receive_json() == {"tipo": "volume", "livello": 40 + passo, "muto": False}
+        monkeypatch.setattr(server.audio, "regola_audio", lambda _: None)  # per esempio un monitor HDMI
+        ws.send_json({"alza": 5})
+        assert ws.receive_json() == {"tipo": "volume", "livello": None, "muto": False}
+    assert chiamate == [0, 5, -5]
+
+
 def test_file_e_loghi_solo_dall_elenco(client):
     assert client.get("/pagina/stile.css").status_code == 200
     assert client.get("/pagina/index.html").status_code == 404

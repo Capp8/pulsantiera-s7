@@ -315,6 +315,27 @@ def test_se_quello_in_uso_non_si_spegne_lo_si_dice(microfoni, monkeypatch, ostin
     assert microfoni[1] == 0  # gli altri tornano com'erano
 
 
+@pytest.mark.parametrize("con_muto", [True, False])
+def test_alzare_il_volume_toglie_il_muto(monkeypatch, con_muto):
+    uscita = {"volm": 0.5, "mute": 0}
+    monkeypatch.setattr(audio, "_prima", {})
+    monkeypatch.setattr(audio, "_predefinito", lambda ambito: 1)
+    monkeypatch.setattr(audio, "_cursori", lambda *_: [("volm", 0)])
+    monkeypatch.setattr(audio, "_regolabile", lambda _, quale, *__: quale != "mute" or con_muto)
+    monkeypatch.setattr(audio, "_leggi", lambda _, quale, *__: uscita[quale])
+    monkeypatch.setattr(audio, "_scrivi", lambda _, quale, __, valore, *___: uscita.update({quale: valore.value}))
+    assert audio.regola_audio(0) == (50, False)
+    assert audio.regola_audio(-5) == (45, False)
+    audio.accendi_audio(False)
+    assert audio.regola_audio(0)[1] is True
+    assert audio.regola_audio(5) == (50, False)
+    for _ in range(12):
+        ultimo = audio.regola_audio(5)
+    assert ultimo == (100, False)
+    monkeypatch.setattr(audio, "_cursori", lambda *_: [])
+    assert audio.regola_audio(5) is None
+
+
 def test_temperature_e_carichi():
     assert temperature.leggi()[0]["icona"] == "cpu"
     assert {"cpu", "ram"} <= {r["id"] for r in carichi.leggi()}

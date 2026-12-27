@@ -516,6 +516,24 @@ select.campo { -webkit-appearance: none; appearance: none; }
 .icone .icona { width: 40px; height: 40px; margin: 0 auto; padding: 9px; border-radius: 12px; }
 .icone .icona svg { width: 22px; height: 22px; }
 .icone .scritta { font-size: 13px; color: var(--tenue); }
+/* Volume a tutto schermo: meno e più ai lati in orizzontale, sotto e sopra in verticale. */
+#foglio.volume { flex-direction: column-reverse; align-items: center; justify-content: space-evenly; background: rgba(0, 0, 0, .6); touch-action: none; }
+.alza {
+  flex: none; width: 52vmin; height: 52vmin; max-width: 300px; max-height: 300px; border-radius: 50%;
+  background: var(--alto); box-shadow: 0 0 0 1px var(--bordo), 0 10px 28px rgba(0, 0, 0, .5);
+  animation: compare .16s ease-out; transition: transform var(--rapido), background-color var(--rapido);
+}
+.alza .segno { display: block; width: 44%; margin: 0 auto; }
+.alza svg { width: 100%; height: auto; }
+.alza.premuto { transform: scale(.95); background: var(--accento); color: var(--su-accento); }
+.alza:disabled { color: var(--bordo); }
+.livello { width: 150px; text-align: center; pointer-events: none; }
+.livello .numero { font-size: 44px; line-height: 52px; font-weight: 300; font-variant-numeric: tabular-nums; }
+.livello .numero.spiega { font-size: 17px; line-height: 22px; font-weight: 400; color: var(--testo); }
+.linea-volume { height: 6px; margin-top: 8px; border-radius: 3px; background: rgba(255, 255, 255, .22); overflow: hidden; }
+.linea-volume i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--accento); transition: width .1s linear; }
+.zitto .linea-volume i { background: var(--tenue); }
+@media (orientation: landscape) { #foglio.volume { flex-direction: row; } }
 .conto { padding: 8px 0 20px; text-align: center; font-size: 72px; line-height: 80px; font-weight: 300; font-variant-numeric: tabular-nums; }
 
 .proposte { display: flex; flex-wrap: wrap; margin: 8px -4px 0; }

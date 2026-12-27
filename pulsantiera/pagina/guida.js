@@ -15,7 +15,7 @@ const GUIDE = [
   },
   {
     titolo: 'Aggiungere, spostare e togliere i pulsanti', icona: 'griglia',
-    passi: ['Tieni premuto un pulsante finché tutti cominciano a tremare.',
+    passi: ['Tieni premuto un pulsante finché tutti cominciano a tremare. Audio no: lui apre il volume.',
       'Trascinalo per spostarlo. Se lo lasci sopra un altro, nasce una cartella.',
       'Tocca + per aggiungere un programma, un sito, un\'azione pronta, una scorciatoia o una cartella.',
       'Tocca la ✕ per eliminarlo. Prima ti viene chiesta conferma.',
@@ -56,11 +56,13 @@ const GUIDE = [
     titolo: 'Regolare i volumi', icona: 'audio',
     passi: ['In alto c\'è il volume di tutto il PC, sotto quello di ogni programma che usa l\'audio.',
       'Trascina il cursore, oppure tocca il punto che vuoi.',
-      'Tocca l\'icona accanto al cursore per silenziare. Toccala di nuovo per riattivare l\'audio.'],
+      'Tocca l\'icona accanto al cursore per silenziare. Toccala di nuovo per riattivare l\'audio.',
+      'Più in fretta: tieni premuto il pulsante Audio e tocca + o -. Per chiudere tocca fuori.'],
     mac: {
       passi: ['In alto c\'è il volume di tutto il Mac, sotto le altre uscite che stanno suonando e il microfono.',
         'Trascina il cursore, oppure tocca il punto che vuoi.',
-        'Tocca l\'icona accanto al cursore per silenziare. Toccala di nuovo per riattivare l\'audio.'],
+        'Tocca l\'icona accanto al cursore per silenziare. Toccala di nuovo per riattivare l\'audio.',
+        'Più in fretta: tieni premuto il pulsante Audio e tocca + o -. Per chiudere tocca fuori.'],
       nota: 'macOS non lascia regolare il volume dei singoli programmi.'
     },
     azione: ['Apri i volumi', () => apriPagina('volumi'), () => indicePagina('volumi') >= 0]
