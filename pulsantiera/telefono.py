@@ -7,6 +7,7 @@ chiama l'app al suo indirizzo e adb non si usa. La pulsantiera ascolta sempre so
 
 import json
 import logging
+import os
 import re
 import secrets
 import shutil
@@ -16,6 +17,8 @@ import threading
 import time
 from pathlib import Path
 
+from . import MAC
+
 log = logging.getLogger("uvicorn.error")
 
 NIENTE_FINESTRA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -23,7 +26,20 @@ PORTA_ADB = 5037
 PORTA_WIFI = 8766  # la stessa è in Ponte.kt
 APP = "it.pulsantiera.s7"
 CANALE = "pulsantiera"  # lo stesso nome è in Ponte.kt
+# Il Wi-Fi nell'elenco delle reti del telefono: di solito wlan0, su alcuni modelli wlan1. Vedi anche Ponte.kt.
+WIFI = re.compile(r"^\s+inet (\d+\.\d+\.\d+\.\d+)\b.*\bwlan\d+\s*$", re.M)
 FILE_WIFI = Path(__file__).parent.parent / "wifi.json"  # chiave e ultimo indirizzo del telefono
+
+
+# Dove Android Studio mette adb, che da lì non finisce nel PATH.
+ADB_DI_ANDROID_STUDIO = (
+    "~/Library/Android/sdk/platform-tools/adb" if MAC else "~/AppData/Local/Android/Sdk/platform-tools/adb.exe"
+)
+
+
+def trova_adb() -> str | None:
+    altrove = os.path.expanduser(ADB_DI_ANDROID_STUDIO)
+    return shutil.which("adb") or (altrove if os.path.isfile(altrove) else None)
 
 
 class Telefono(threading.Thread):
@@ -31,7 +47,7 @@ class Telefono(threading.Thread):
         super().__init__(daemon=True, name="telefono")
         self._cambia = lambda indirizzo: None
         self.intervallo = intervallo
-        self.adb = shutil.which("adb")
+        self.adb = trova_adb()
         self._server: subprocess.Popen | None = None
         self._stop = threading.Event()
         self.wifi = False
@@ -60,7 +76,7 @@ class Telefono(threading.Thread):
 
     def run(self) -> None:
         if not self.adb:
-            log.warning("adb non trovato nel PATH: il telefono si collega solo via Wi-Fi")
+            log.warning("adb non trovato: il telefono si collega solo via Wi-Fi")
         ultimo = time.time()
         while not self._stop.is_set():
             if time.time() - ultimo > 60:  # il PC era in sospensione: si riparte da capo
@@ -110,6 +126,13 @@ class Telefono(threading.Thread):
             raise subprocess.SubprocessError(esito.stderr.strip() or "comando fallito")
         return esito.stdout
 
+    def _se_si_puo(self, *argomenti: str) -> None:
+        """Un comando che aiuta ma non è indispensabile: alcune marche, come Xiaomi, ne vietano parecchi ad adb."""
+        try:
+            self._adb(*argomenti)
+        except subprocess.SubprocessError as errore:
+            log.info("telefono: %s non riuscito: %s", argomenti[3], errore)
+
     def _sul_cavo(self) -> str | None:
         """Seriale del telefono collegato con il cavo. I collegamenti adb di rete si ignorano."""
         stati = {}
@@ -119,20 +142,21 @@ class Telefono(threading.Thread):
                 stati[parti[0]] = parti[1].strip()
         for seriale, stato in stati.items():
             if stato == "unauthorized" and self._stati.get(seriale) != stato:
-                log.warning("telefono: conferma il debug USB sullo schermo dell'S7")
+                log.warning("telefono: conferma il debug USB sullo schermo del telefono")
         self._stati = stati
         return next((s for s, stato in stati.items() if stato == "device"), None)
 
     def _abbina(self, seriale: str) -> bool:
         """Apre l'app e le consegna la chiave. Falso se l'app manca o è di una versione vecchia."""
-        self._adb("-s", seriale, "shell", "input", "keyevent", "KEYCODE_WAKEUP")
-        self._adb("-s", seriale, "shell", "am", "start", "-n", f"{APP}/.MainActivity")
+        self._se_si_puo("-s", seriale, "shell", "input", "keyevent", "KEYCODE_WAKEUP")
+        # Se l'app manca i telefoni recenti danno errore già qui: lo spiega l'avviso più sotto.
+        self._se_si_puo("-s", seriale, "shell", "am", "start", "-n", f"{APP}/.MainActivity")
         # Solo adb può mandare questo messaggio, e lo riceve solo la nostra app.
         messaggio = f"am broadcast -n {APP}/.Abbinamento --es chiave {self.chiave.hex()}\n"
         esito = self._adb("-s", seriale, "shell", scritto=messaggio)
         if "result=1" not in esito:
             if self._avvisato != seriale:
-                log.warning("telefono: installa l'app con adb install -r app\\Pulsantiera.apk")
+                log.warning("telefono: installa l'app con adb install -r %s", Path("app/Pulsantiera.apk"))
                 self._avvisato = seriale
             return False
         self._salva()
@@ -147,9 +171,9 @@ class Telefono(threading.Thread):
             return
         self._prossima_rete = time.monotonic() + 30
         # Con lo schermo spento da ore Android toglierebbe la rete all'app.
-        self._adb("-s", seriale, "shell", "dumpsys", "deviceidle", "whitelist", f"+{APP}")
-        rete = self._adb("-s", seriale, "shell", "ip", "-f", "inet", "addr", "show", "wlan0")
-        trovato = re.search(r"inet (\d+\.\d+\.\d+\.\d+)", rete)
+        self._se_si_puo("-s", seriale, "shell", "dumpsys", "deviceidle", "whitelist", f"+{APP}")
+        rete = self._adb("-s", seriale, "shell", "ip", "-f", "inet", "addr", "show")
+        trovato = WIFI.search(rete)
         if trovato and trovato[1] != self._ip:
             self._ip = trovato[1]
             self._salva()

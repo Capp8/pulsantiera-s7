@@ -9,6 +9,8 @@ import struct
 from ctypes import wintypes
 from typing import NamedTuple
 
+from .letture import scheda
+
 _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 _kernel32.OpenFileMappingW.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR]
 _kernel32.OpenFileMappingW.restype = wintypes.HANDLE
@@ -27,14 +29,6 @@ _kernel32.DeviceIoControl.argtypes = [
     wintypes.HANDLE, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD,
     ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p,
 ]  # fmt: skip
-
-
-def scheda(nome, icona, gradi, dettaglio="", caldo=70, critico=85) -> dict:
-    stato = "assente"
-    if gradi is not None:
-        stato = "critico" if gradi >= critico else "caldo" if gradi >= caldo else "normale"
-        gradi = round(gradi)
-    return {"nome": nome, "icona": icona, "gradi": gradi, "dettaglio": dettaglio, "stato": stato}
 
 
 # --- CPU --------------------------------------------------------------------

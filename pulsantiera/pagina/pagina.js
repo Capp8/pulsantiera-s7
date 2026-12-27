@@ -9,7 +9,7 @@ const barra = trova('barra');
 
 /* Ciò che il PC ha mandato e ciò che si sta guardando. */
 const vista = {
-  pagine: [], tasti: {}, info: {}, attuale: 0, cartella: null, daBordo: false, novita: -1
+  pagine: [], mac: false, tasti: {}, info: {}, attuale: 0, cartella: null, daBordo: false, novita: -1
 };
 
 /* --- Tasti e cartelle --- */
@@ -531,7 +531,7 @@ function disponi(nuova) {
   });
 }
 
-/* Solo le pagine vicine restano disegnate: le altre peserebbero sulla memoria dell'S7. Si sceglie
+/* Solo le pagine vicine restano disegnate: le altre peserebbero sulla memoria dei telefoni più vecchi. Si sceglie
    da fermi, e due per lato: farlo mentre scorrono vuol dire disegnarle in quel momento, a scatti. */
 function scegliVicine() {
   Array.prototype.forEach.call(pagine.children, (p) => p.classList.toggle('lontana', p.distante > 2.5));
@@ -706,6 +706,7 @@ function creaPagine(m) {
   const cartella = vista.cartella;
   const scorrimento = pagine.children[vista.attuale] ? pagine.children[vista.attuale].scrollTop : 0;
   vista.pagine = m.pagine;
+  vista.mac = m.sistema === 'macos';
   vista.info = m.info || {};
   vista.tasti = {};
   storia = m.carichi.storia;

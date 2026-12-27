@@ -1,10 +1,14 @@
 """Icona vicino all'orologio: l'unico modo di vedere e chiudere il programma nascosto."""
 
-import os
+import signal
+import threading
 import webbrowser
 
 import pystray
 from PIL import Image, ImageDraw
+
+from . import COMPUTER, MAC
+from .piattaforma import scrivania
 
 
 def _disegno() -> Image.Image:
@@ -18,17 +22,63 @@ def _disegno() -> Image.Image:
     return immagine
 
 
-def mostra(indirizzo: str, file_config: str, esci) -> pystray.Icon:
-    icona = pystray.Icon(
+def _icona(indirizzo: str, file_config: str, esci) -> pystray.Icon:
+    return pystray.Icon(
         "pulsantiera",
         _disegno(),
-        "Pulsantiera S7",
+        "Pulsantiera",
         pystray.Menu(
-            pystray.MenuItem("Apri sul PC", lambda: webbrowser.open(indirizzo), default=True),
-            pystray.MenuItem("Modifica i tasti", lambda: os.startfile(file_config, "edit")),
+            pystray.MenuItem(f"Apri sul {COMPUTER}", lambda: webbrowser.open(indirizzo), default=True),
+            pystray.MenuItem("Modifica i tasti", lambda: scrivania.modifica_testo(file_config)),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Esci", esci),
         ),
     )
+
+
+def esegui(servizio, indirizzo: str, file_config: str, esci) -> None:
+    """Fa lavorare il servizio, con l'icona accanto all'orologio finché dura."""
+    if MAC:
+        _esegui_su_mac(servizio, indirizzo, file_config, esci)
+        return
+    icona = _icona(indirizzo, file_config, esci)
     icona.run_detached()
-    return icona
+    try:
+        servizio()
+    finally:
+        icona.stop()
+
+
+def _esegui_su_mac(servizio, indirizzo: str, file_config: str, esci) -> None:
+    """Su macOS le icone vivono solo nel thread principale: il servizio lavora in un altro."""
+    from AppKit import NSApplication, NSApplicationActivationPolicyAccessory
+    from PyObjCTools import AppHelper, MachSignals
+
+    # Solo accanto all'orologio, non anche nel Dock.
+    NSApplication.sharedApplication().setActivationPolicy_(NSApplicationActivationPolicyAccessory)
+    icona = _icona(indirizzo, file_config, esci)
+
+    def lavora() -> None:
+        try:
+            servizio()
+        finally:
+            icona.stop()
+
+    lavoro = threading.Thread(target=lavora, name="servizio")
+
+    def ascolta_segnali() -> None:
+        # Ctrl+C e la fine della sessione: pystray chiuderebbe di colpo, senza fermare il servizio.
+        for segnale in (signal.SIGINT, signal.SIGTERM):
+            MachSignals.signal(segnale, lambda _: esci())
+
+    def pronta(_) -> None:
+        icona.visible = True
+        lavoro.start()
+        AppHelper.callAfter(ascolta_segnali)
+
+    try:
+        icona.run(pronta)
+    finally:
+        esci()
+        if lavoro.ident:
+            lavoro.join()

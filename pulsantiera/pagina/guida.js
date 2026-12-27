@@ -3,7 +3,8 @@
    Ciò che serve a PC spento sta nell'app (valori.xml): questa pagina arriva dal PC. */
 'use strict';
 
-/* titolo, icona, passi in ordine; nota e azione [testo, che cosa fa, quando si può] solo se servono. */
+/* titolo, icona, passi in ordine; nota e azione [testo, che cosa fa, quando si può] solo se servono.
+   Dove il Mac è diverso, mac ha i suoi passi e la sua nota; nelle domande è la seconda risposta. */
 const GUIDE = [
   {
     titolo: 'Muoversi fra le pagine', icona: 'casa',
@@ -43,6 +44,12 @@ const GUIDE = [
       'Apri Tastiera e usa i tasti: arrivano subito al PC.',
       'Per una combinazione come Ctrl+C tocca prima Ctrl e poi C. Con due tocchi Ctrl resta premuto, con il terzo si libera.',
       'Per un testo lungo tocca il campo in alto, scrivi o detta, poi tocca Invia.'],
+    mac: {
+      passi: ['Sul Mac fai clic nel punto in cui vuoi scrivere.',
+        'Apri Tastiera e usa i tasti: arrivano subito al Mac.',
+        'Per una combinazione come ⌘C tocca prima ⌘ e poi C. Con due tocchi ⌘ resta premuto, con il terzo si libera.',
+        'Per un testo lungo tocca il campo in alto, scrivi o detta, poi tocca Invia.']
+    },
     azione: ['Apri la tastiera', () => apriPagina('tastiera'), () => indicePagina('tastiera') >= 0]
   },
   {
@@ -50,6 +57,12 @@ const GUIDE = [
     passi: ['In alto c\'è il volume di tutto il PC, sotto quello di ogni programma che usa l\'audio.',
       'Trascina il cursore, oppure tocca il punto che vuoi.',
       'Tocca l\'icona accanto al cursore per silenziare. Toccala di nuovo per riattivare l\'audio.'],
+    mac: {
+      passi: ['In alto c\'è il volume di tutto il Mac, sotto le altre uscite che stanno suonando e il microfono.',
+        'Trascina il cursore, oppure tocca il punto che vuoi.',
+        'Tocca l\'icona accanto al cursore per silenziare. Toccala di nuovo per riattivare l\'audio.'],
+      nota: 'macOS non lascia regolare il volume dei singoli programmi.'
+    },
     azione: ['Apri i volumi', () => apriPagina('volumi'), () => indicePagina('volumi') >= 0]
   },
   {
@@ -57,7 +70,13 @@ const GUIDE = [
     passi: ['Apri Altro e tocca Duplica monitor. Se hai più monitor c\'è una voce per ognuno.',
       'Tocca, trascina e fai doppio tocco: succede sul monitor del PC.',
       'Per uscire premi il tasto Indietro del telefono.'],
-    nota: 'L\'audio resta sul PC. Per usarlo a lungo tieni il telefono in carica.'
+    nota: 'L\'audio resta sul PC. Per usarlo a lungo tieni il telefono in carica.',
+    mac: {
+      passi: ['Apri Altro e tocca Duplica monitor. La prima volta il Mac chiede il permesso di registrare lo schermo: daglielo, poi riavvia la pulsantiera.',
+        'Un dito tocca e trascina, come il mouse. Tenuto fermo fa il clic destro. Due dita scorrono.',
+        'Per uscire premi il tasto Indietro del telefono.'],
+      nota: 'L\'audio resta sul Mac. Per usarlo a lungo tieni il telefono in carica.'
+    }
   },
   {
     titolo: 'Avere uno schermo in più', icona: 'schermo_aggiunto',
@@ -65,7 +84,8 @@ const GUIDE = [
       'Apri Altro e tocca Schermo aggiuntivo: sul telefono compare un desktop vuoto.',
       'Sul PC trascina una finestra oltre il bordo dell\'ultimo monitor, oppure premi Win+Maiusc+→ finché arriva sul telefono.',
       'Per uscire premi Indietro. Dopo due minuti lo schermo si spegne e le finestre tornano sugli altri monitor.'],
-    nota: 'README: github.com/Capp8/pulsantiera-s7'
+    nota: 'README: github.com/Capp8/pulsantiera-s7',
+    mac: { passi: ['Su Mac lo schermo aggiuntivo non c\'è ancora: puoi duplicare uno dei monitor.'], nota: '' }
   },
   {
     titolo: 'Usare il telefono senza cavo', icona: 'internet',
@@ -79,7 +99,13 @@ const GUIDE = [
     passi: ['Nel BIOS del PC attiva la voce Wake-on-LAN.',
       'Tieni il telefono collegato al Wi-Fi di casa.',
       'Quando il PC è spento il telefono mostra «In attesa del PC»: tocca Accendi il PC.'],
-    nota: 'Non tutti i PC lo permettono.'
+    nota: 'Non tutti i PC lo permettono.',
+    mac: {
+      passi: ['In Impostazioni di Sistema attiva Riattiva per accesso alla rete. Sui portatili è fra le opzioni di Batteria, sugli altri in Energia.',
+        'Tieni il telefono collegato al Wi-Fi di casa.',
+        'Quando il Mac dorme il telefono mostra «In attesa del PC»: tocca Accendi il PC.'],
+      nota: 'Funziona se il Mac è in stop, non se è spento.'
+    }
   },
   {
     titolo: 'Aggiornare la pulsantiera', icona: 'pacchetto',
@@ -87,7 +113,13 @@ const GUIDE = [
       'Fai clic destro sull\'icona vicino all\'orologio e scegli Esci.',
       'Con il cavo collegato scrivi: adb install -r app\\Pulsantiera.apk',
       'Riavvia il PC, oppure avvia tu la pulsantiera.'],
-    nota: 'I tuoi pulsanti restano al loro posto.'
+    nota: 'I tuoi pulsanti restano al loro posto.',
+    mac: {
+      passi: ['Sul Mac apri il Terminale nella cartella della pulsantiera e scrivi: git pull',
+        'Con il cavo collegato scrivi: adb install -r app/Pulsantiera.apk',
+        'Poi scrivi: ./avvio_automatico.sh'],
+      nota: 'I tuoi pulsanti restano al loro posto.'
+    }
   }
 ];
 
@@ -97,19 +129,24 @@ const DOMANDE = [
   ['Senza cavo non si collega',
     'Telefono e PC devono essere sulla stessa rete. Ricollega il cavo per trenta secondi: l\'indirizzo del telefono potrebbe essere cambiato.'],
   ['In una finestra tocchi e tasti non fanno nulla',
-    'Quel programma è stato avviato come amministratore: lì Windows non accetta clic e tasti dal telefono. Usa il mouse e la tastiera del PC.'],
+    'Quel programma è stato avviato come amministratore: lì Windows non accetta clic e tasti dal telefono. Usa il mouse e la tastiera del PC.',
+    'Manca il permesso. Sul Mac apri Impostazioni di Sistema, Privacy e sicurezza, Accessibilità e attiva la voce della pulsantiera, che può chiamarsi python.'],
   ['In Altro non vedo gli schermi del PC',
     'Serve la versione 1.2 dell\'app, o una più recente. Se ce l\'hai già, controlla che in config.yaml non ci sia scritto schermi_pc: false.'],
   ['Vedo Duplica monitor ma non Schermo aggiuntivo',
-    'Va preparato una volta: leggi la guida «Avere uno schermo in più». Se l\'hai già fatto, apri Virtual Driver Control sul PC e controlla che in alto ci sia scritto Driver online.'],
-  ['Manca uno dei miei monitor', 'Sul PC premi Win+P e scegli Estendi.'],
+    'Va preparato una volta: leggi la guida «Avere uno schermo in più». Se l\'hai già fatto, apri Virtual Driver Control sul PC e controlla che in alto ci sia scritto Driver online.',
+    'Su Mac lo schermo aggiuntivo non c\'è ancora.'],
+  ['Manca uno dei miei monitor', 'Sul PC premi Win+P e scegli Estendi.',
+    'In Impostazioni di Sistema, Monitor, controlla che non sia duplicato con un altro.'],
   ['Un film si vede nero',
     'È la protezione anticopia dei video in streaming, come quelli di Netflix. Il telefono non può mostrarli.'],
   ['Non trovo più una finestra',
     'Se era sullo schermo aggiuntivo, aspetta due minuti dopo averlo chiuso: torna da sola su un altro monitor.'],
-  ['Nei volumi manca un programma', 'Compare quando comincia a usare l\'audio. Fagli suonare qualcosa e torna a guardare.'],
+  ['Nei volumi manca un programma', 'Compare quando comincia a usare l\'audio. Fagli suonare qualcosa e torna a guardare.',
+    'macOS non lascia regolare i singoli programmi: ci sono le uscite audio e il microfono.'],
   ['Mancano alcune temperature',
-    'Quella della CPU arriva dal programma Core Temp, che deve essere aperto sul PC. Quella della scheda video arriva dal driver AMD.'],
+    'Quella della CPU arriva dal programma Core Temp, che deve essere aperto sul PC. Quella della scheda video arriva dal driver AMD.',
+    'Il Mac mostra solo i sensori che ha. Apple non li documenta, quindi cambiano da un modello all\'altro.'],
   ['Lo schermo si scurisce da solo',
     'Succede se non lo tocchi per qualche minuto, per consumare meno: basta un tocco. Il tempo si cambia in Impostazioni, alla voce «Attenua se non lo usi».'],
   ['Come torno ad Android?', 'Premi Indietro finché compare il menu, poi scegli Schermata Home di Android.'],
@@ -143,6 +180,7 @@ function apribile(titolo, icona, contenuto) {
 }
 
 function creaGuida(g) {
+  if (vista.mac && g.mac) g = Object.assign({}, g, g.mac);
   const passi = crea('ol');
   g.passi.forEach((p) => passi.appendChild(crea('li', '', p)));
   const contenuto = [passi];
@@ -171,7 +209,7 @@ function foglioGuida() {
     };
     const guide = () => GUIDE.map(creaGuida);
     const prima = scheda('Guide', guide);
-    scheda('Domande frequenti', () => DOMANDE.map((d) => apribile(d[0], null, [crea('p', '', d[1])])));
+    scheda('Domande frequenti', () => DOMANDE.map((d) => apribile(d[0], null, [crea('p', '', (vista.mac && d[2]) || d[1])])));
     corpo.appendChild(schede);
     corpo.appendChild(elenco);
     mostra(prima, guide);

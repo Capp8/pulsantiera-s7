@@ -11,6 +11,13 @@ kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
 
 
+SENZA_PRIVILEGIO = (
+    "privilegio basso: scorciatoie e finestre non funzioneranno. "
+    "Avvia con: uv run --isolated python -m pulsantiera"
+)
+AVVISO = "Finestra di amministratore: Windows non accetta clic e tasti dal telefono"
+
+
 def privilegio_basso() -> bool:
     """Vero se Windows scarterà in silenzio l'input simulato (integrità bassa).
 
@@ -326,3 +333,7 @@ def apri(programma: str, processo: str | None) -> None:
         porta_davanti(finestre[0])
     else:
         os.startfile(programma, cwd=os.path.expanduser("~"))
+
+
+def modifica_testo(percorso: str) -> None:
+    os.startfile(percorso, "edit")

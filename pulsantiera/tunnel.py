@@ -11,11 +11,13 @@ import secrets
 import socket
 import weakref
 
-from . import cifra
+from . import MAC, cifra
 
 CANALI_PRONTI = 6
 SVEGLIA, PRONTO = b"\x01", b"\x02"
 ATTESA = 10  # secondi concessi al telefono per farsi riconoscere
+# Dopo quanti secondi di silenzio si controlla se l'altro c'è ancora: macOS lo chiama in un altro modo.
+SILENZIO = socket.TCP_KEEPALIVE if MAC else socket.TCP_KEEPIDLE
 
 
 class Tunnel:
@@ -93,11 +95,11 @@ class Tunnel:
 
 
 def _segnala_se_cade(scrittore: asyncio.StreamWriter, riposo: bool) -> None:
-    """Via Wi-Fi un telefono che sparisce non saluta: così Windows se ne accorge in 10 secondi."""
+    """Via Wi-Fi un telefono che sparisce non saluta: così il PC se ne accorge in 10 secondi."""
     presa = scrittore.get_extra_info("socket")
     try:
         presa.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
-        presa.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, 60 if riposo else 4)
+        presa.setsockopt(socket.IPPROTO_TCP, SILENZIO, 60 if riposo else 4)
         presa.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, 2)
         presa.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPCNT, 3)
     except OSError:  # appena chiuso

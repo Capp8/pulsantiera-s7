@@ -9,7 +9,7 @@ import yaml
 
 from . import interruttori, sistema, siti
 from .azioni import Tasto
-from .windows import leggi_scorciatoia
+from .piattaforma import scrivania
 
 MASSIMO_TASTI = 24  # oltre gli 8 visibili la pagina scorre in verticale
 AZIONI = ("comando", "scorciatoia", "programma", "interruttore", "sistema", "sito")
@@ -135,7 +135,7 @@ def _tasto(dati, dove: str, in_cartella: bool = False) -> Tasto:
             if "sito" in dati:
                 siti.normalizza(dati["sito"])
             else:
-                leggi_scorciatoia(dati["scorciatoia"])
+                scrivania.leggi_scorciatoia(dati["scorciatoia"])
         except ValueError as errore:
             raise ErroreConfig(f"{dove}: {errore}") from None
 

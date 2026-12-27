@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pulsantiera S7: il vecchio telefono comanda il PC</title>
-<meta name="description" content="Trasforma un vecchio telefono Android nella pulsantiera touch del tuo PC Windows: programmi, volumi, mouse, tastiera, temperature e schermo aggiuntivo. Gratis per uso personale.">
+<meta name="description" content="Trasforma un vecchio telefono Android nella pulsantiera touch del tuo PC Windows o Mac: programmi, volumi, mouse, tastiera, temperature e schermo aggiuntivo. Gratis per uso personale.">
 <meta name="theme-color" content="#070a12">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Pulsantiera S7: il vecchio telefono comanda il PC">
-<meta property="og:description" content="Trasforma un vecchio telefono Android nella pulsantiera touch del tuo PC Windows: programmi, volumi, mouse, tastiera, temperature e schermo aggiuntivo. Gratis per uso personale.">
+<meta property="og:description" content="Trasforma un vecchio telefono Android nella pulsantiera touch del tuo PC Windows o Mac: programmi, volumi, mouse, tastiera, temperature e schermo aggiuntivo. Gratis per uso personale.">
 <meta property="og:url" content="https://capp8.github.io/pulsantiera-s7/">
 <meta property="og:image" content="https://capp8.github.io/pulsantiera-s7/copertina.jpg">
 <meta property="og:locale" content="it_IT">
@@ -47,7 +47,7 @@
 <a class="tasto primo" href="#installazione">Come si installa</a>
 <a class="tasto" href="https://github.com/Capp8/pulsantiera-s7/raw/main/app/Pulsantiera.apk">Scarica l'app 1.2</a>
 </div>
-<ul class="requisiti"><li>Windows 11</li><li>Android 8 o successivo</li><li>Cavo USB o Wi-Fi</li><li>Gratis per uso personale</li></ul>
+<ul class="requisiti"><li>Windows 11 o macOS</li><li>Android 8 o successivo</li><li>Cavo USB o Wi-Fi</li><li>Gratis per uso personale</li></ul>
 </div>
 <figure>
 <div class="telefono" data-nomi="{&quot;home&quot;: [&quot;Principale&quot;, &quot;Pagina principale con otto pulsanti&quot;], &quot;mouse&quot;: [&quot;Mouse&quot;, &quot;Il trackpad, con i tasti sinistro, centro e destro&quot;], &quot;tastiera&quot;: [&quot;Tastiera&quot;, &quot;Tastiera completa con il campo per scrivere o dettare&quot;], &quot;schede&quot;: [&quot;Schede&quot;, &quot;Le schede aperte in Chrome&quot;], &quot;altro&quot;: [&quot;Altro&quot;, &quot;Il foglio Altro: le altre pagine e gli schermi del PC&quot;], &quot;volumi&quot;: [&quot;Volumi&quot;, &quot;Il volume del PC e quello dei programmi&quot;], &quot;monitor&quot;: [&quot;Monitor&quot;, &quot;Carichi, consumi e temperature del PC&quot;], &quot;guida&quot;: [&quot;Guida&quot;, &quot;Le guide e le domande frequenti nell&#x27;app&quot;]}"><div class="schermo"><img src="schermate/home.png" width="960" height="540" alt="Pagina principale con otto pulsanti"></div></div>
@@ -153,10 +153,10 @@
 <section id="installazione">
 <div class="dentro">
 <h2>Installazione</h2>
-<p class="intro">Si fa una volta sola. I comandi vanno copiati in PowerShell, uno alla volta.</p>
+<p class="intro">Si fa una volta sola. I comandi vanno copiati in PowerShell, uno alla volta. Hai un Mac? <a href="#su-mac">Le istruzioni sono qui</a>.</p>
 <ul class="serve">
-<li>Un PC con <b>Windows 11</b></li>
-<li>Un telefono con <b>Android 8 o successivo</b></li>
+<li>Un PC con <b>Windows 11</b> o un <b>Mac</b></li>
+<li>Un telefono con <b>Android 8 o successivo</b>, di qualsiasi marca</li>
 <li>Un <b>cavo USB</b> che trasmetta anche i dati</li>
 </ul>
 <ol class="passaggi">
@@ -173,8 +173,8 @@
 <li id="prepara-telefono">
 <h3>Prepara il telefono</h3>
 <ol>
-<li>Apri <b>Impostazioni → Info sul telefono → Informazioni software</b> e tocca sette volte <b>Numero build</b>: compaiono le Opzioni sviluppatore.</li>
-<li>In <b>Impostazioni → Opzioni sviluppatore</b> accendi <b>Debug USB</b>.</li>
+<li>Apri <b>Impostazioni → Info sul telefono → Informazioni software</b> e tocca sette volte <b>Numero build</b>: compaiono le Opzioni sviluppatore. Su alcune marche la voce è direttamente in Info sul telefono, o si chiama Versione del sistema operativo.</li>
+<li>In <b>Impostazioni → Opzioni sviluppatore</b> accendi <b>Debug USB</b>. Sui telefoni Xiaomi accendi anche <b>Installa tramite USB</b>.</li>
 <li>Collega il cavo al PC e sul telefono accetta <b>Consentire debug USB?</b>, spuntando «Consenti sempre da questo computer».</li>
 </ol>
 <p>Controlla che il PC lo veda. Deve comparire una riga che finisce con <code>device</code>:</p>
@@ -205,6 +205,10 @@
 </li>
 </ol>
 <div class="righe">
+<details id="su-mac">
+<summary><span>Installarla su Mac</span></summary>
+<div class="risposta"><p>Serve <b>macOS 14 o successivo</b>, con <a href="https://brew.sh/it/">Homebrew</a>. Nel Terminale:</p><div class="comando"><pre><code>brew install uv</code></pre></div><div class="comando"><pre><code>brew install --cask android-platform-tools</code></pre></div><div class="comando"><pre><code>git clone https://github.com/Capp8/pulsantiera-s7.git ~/Pulsantiera</code></pre></div><div class="comando"><pre><code>cd ~/Pulsantiera</code></pre></div><p><a href="#prepara-telefono">Prepara il telefono</a>, poi, con il cavo collegato:</p><div class="comando"><pre><code>adb install -r app/Pulsantiera.apk</code></pre></div><div class="comando"><pre><code>uv run python -m pulsantiera</code></pre></div><p>Per farla partire insieme al Mac chiudila con <code>Ctrl+C</code>, poi:</p><div class="comando"><pre><code>./avvio_automatico.sh</code></pre></div><p>macOS chiede i permessi la prima volta che servono: <b>Accessibilità</b> per mouse e tastiera, <b>Registrazione schermo</b> per duplicare un monitor, <b>Automazione</b> per le schede di Chrome. Dopo averli dati riavvia la pulsantiera.</p><p>Su Mac mancano i volumi dei singoli programmi, l'interruttore della telecamera e lo schermo aggiuntivo. Il resto è nel <a href="https://github.com/Capp8/pulsantiera-s7#su-mac">README</a>.</p></div>
+</details>
 <details id="aggiornamento">
 <summary><span>Aggiornare a una versione nuova</span></summary>
 <div class="risposta"><p>Dalla cartella della pulsantiera:</p><div class="comando"><pre><code>git pull</code></pre></div><p>Chiudi la pulsantiera dall'icona vicino all'orologio, poi, con il cavo collegato, reinstalla l'app e riavviala. I tuoi pulsanti restano al loro posto.</p><div class="comando"><pre><code>adb install -r app\Pulsantiera.apk</code></pre></div><div class="comando"><pre><code>powershell -ExecutionPolicy Bypass -File .\avvio_automatico.ps1</code></pre></div></div>
@@ -310,11 +314,11 @@
 </details>
 <details>
 <summary><span>Funziona con il mio telefono?</span></summary>
-<div class="risposta"><p>Serve Android 8 o successivo. È provata su un Galaxy S7: su altri telefoni recenti dovrebbe andare, ma non è stata provata. Non c'è una versione per iPhone.</p></div>
+<div class="risposta"><p>Serve Android 8 o successivo, di qualsiasi marca. È provata su un Galaxy S7 e su telefoni simulati con Android 14 e 16. Non c'è una versione per iPhone.</p></div>
 </details>
 <details>
 <summary><span>Funziona con il mio PC?</span></summary>
-<div class="risposta"><p>È fatta per Windows 11. Su Windows 10 dovrebbe andare, ma non è stata provata. Non funziona su Mac e Linux.</p></div>
+<div class="risposta"><p>È fatta per Windows 11 e per <a href="#su-mac">Mac</a>. Su Windows 10 dovrebbe andare, ma non è stata provata. Non funziona su Linux.</p></div>
 </details>
 <details>
 <summary><span>Serve per forza il cavo?</span></summary>

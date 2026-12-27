@@ -5,15 +5,19 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from pulsantiera import schermo, schermo_virtuale, server
+from pulsantiera import MAC, schermo, server
+from pulsantiera.piattaforma import schermo_virtuale
 from pulsantiera.tocco import ANNULLA, GIU, MUOVE, SCALA, SU, Tocco
 
 PREMUTO, AGGIORNATO, ALZATO, ANNULLATO = 0x10006, 0x20006, 0x40000, 0x48000
+solo_windows = pytest.mark.skipif(MAC, reason="su Mac lo schermo aggiuntivo non c'è")
 
 
 @pytest.fixture(autouse=True)
 def senza_schermo_virtuale(monkeypatch):
     """I test non devono mai accendere o staccare gli schermi veri di chi li lancia."""
+    if MAC:
+        return
     monkeypatch.setattr(schermo_virtuale, "nome", lambda: None)
     monkeypatch.setattr(schermo_virtuale, "_cerca", lambda: None)
     monkeypatch.setattr(schermo_virtuale, "_guardano", 0)
@@ -143,7 +147,7 @@ def test_si_sceglie_lo_schermo(monkeypatch, indirizzo, atteso):
 
 def test_il_primo_schermo_e_il_principale():
     monitor = list(schermo.monitor_collegati().values())
-    assert monitor and monitor[0][:2] == (0, 0)  # per Windows il principale sta sempre lì
+    assert monitor and monitor[0][:2] == (0, 0)  # il principale sta sempre lì
     assert all(larghezza % 2 == altezza % 2 == 0 for _, _, larghezza, altezza in monitor)
 
 
@@ -157,6 +161,7 @@ def test_lo_schermo_aggiuntivo_e_l_ultimo_anche_da_spento(monkeypatch):
     assert list(schermo.schermi().items()) == attesi
 
 
+@solo_windows
 def test_lo_schermo_virtuale_si_accende_solo_mentre_si_guarda(monkeypatch):
     fatti = []
     monkeypatch.setattr(schermo_virtuale, "RESTA", 0.05)
@@ -177,6 +182,7 @@ def test_lo_schermo_virtuale_si_accende_solo_mentre_si_guarda(monkeypatch):
     asyncio.run(prova())
 
 
+@solo_windows
 def test_chi_torna_mentre_si_spegne_lo_ritrova_acceso(monkeypatch):
     stato = {"acceso": False}
     monkeypatch.setattr(schermo_virtuale, "RESTA", 0.05)
@@ -204,6 +210,7 @@ def test_chi_torna_mentre_si_spegne_lo_ritrova_acceso(monkeypatch):
     asyncio.run(prova())
 
 
+@solo_windows
 def test_se_lo_schermo_virtuale_non_parte_il_telefono_lo_sa(monkeypatch):
     def guasto():
         raise OSError("no")
@@ -215,6 +222,7 @@ def test_se_lo_schermo_virtuale_non_parte_il_telefono_lo_sa(monkeypatch):
         assert "accendere" in ws.receive_json()["avviso"]
 
 
+@solo_windows
 @pytest.mark.parametrize("stato", [0x1 | 0x4, 0, None])
 def test_non_stacca_il_principale_ne_cio_che_e_gia_staccato(monkeypatch, stato):
     monkeypatch.setattr(schermo_virtuale, "_cerca", lambda: None if stato is None else ("virtuale", stato))
@@ -222,6 +230,7 @@ def test_non_stacca_il_principale_ne_cio_che_e_gia_staccato(monkeypatch, stato):
     schermo_virtuale.spegni()
 
 
+@solo_windows
 def test_lo_schermo_virtuale_torna_dove_l_utente_l_aveva_messo(monkeypatch, tmp_path):
     fatti, monitor = [], {"uno": (0, 0, 100, 100), "due": (50, -80, 90, 80)}
     monkeypatch.setattr(schermo_virtuale, "FILE_POSIZIONE", tmp_path / "schermo.json")

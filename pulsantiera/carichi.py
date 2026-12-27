@@ -9,6 +9,7 @@ import struct
 import psutil
 
 from . import temperature
+from .letture import gb, indicatore, indicatore_ram
 
 POSIZIONE_WATT = 3204  # fPower in CoreTempSharedDataEx
 
@@ -19,28 +20,13 @@ def watt_cpu(dati: bytes | None) -> float | None:
     return struct.unpack_from("<f", dati, POSIZIONE_WATT)[0] or None
 
 
-def gb(byte: float) -> str:
-    return f"{byte / 2**30:.1f}".replace(".", ",")
-
-
-def indicatore(id_, nome, icona, percento, valore, unita, dettaglio) -> dict:
-    return {
-        "id": id_, "nome": nome, "icona": icona, "percento": percento,
-        "valore": valore, "unita": unita, "dettaglio": dettaglio,
-    }  # fmt: skip
-
-
 def leggi() -> list[dict]:
     cpu = round(psutil.cpu_percent())
     w_cpu = watt_cpu(temperature.memoria_core_temp())
-    ram = psutil.virtual_memory()
     righe = [
         indicatore("cpu", "CPU", "cpu", cpu, str(cpu), "%", _watt(w_cpu)),
-        indicatore(
-            "ram", "RAM libera", "ram", round(ram.percent), gb(ram.available), "GB",
-            f"su {gb(ram.total)} · usata {ram.percent:.0f}%",
-        ),
-    ]  # fmt: skip
+        indicatore_ram(psutil.virtual_memory()),
+    ]
 
     gpu = temperature.leggi_amd()
     w_gpu = None

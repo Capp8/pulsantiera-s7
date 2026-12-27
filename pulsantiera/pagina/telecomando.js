@@ -38,7 +38,7 @@ function muovi(dx, dy) {
 }
 
 function scorri(dx, dy) {
-  // 120 è uno scatto di rotella. Verso destra e verso l'alto sono positivi per Windows.
+  // 120 è uno scatto di rotella. Verso destra e verso l'alto sono positivi per il PC.
   const k = 2.5 * Math.pow(4, (opzioni.rotella - 50) / 50) * (opzioni.naturale ? 1 : -1);
   accumula('rotella', -dx * k, dy * k);
 }
@@ -195,9 +195,10 @@ function creaPad(classe) {
     const orizzontale = Math.abs(tre.x) > Math.abs(tre.y);
     if (Math.max(Math.abs(tre.x), Math.abs(tre.y)) < TRE_DITA) return;
     vibra();
-    if (orizzontale) manda({ tasto: 'tab', con: tre.x > 0 ? ['alt'] : ['alt', 'shift'] });
-    else if (tre.y < 0) manda({ tasto: 'tab', con: ['win'] });
-    else manda({ tasto: 'd', con: ['win'] });
+    const cambia = vista.mac ? 'win' : 'alt'; // su Mac "win" è il tasto Comando
+    if (orizzontale) manda({ tasto: 'tab', con: tre.x > 0 ? [cambia] : [cambia, 'shift'] });
+    else if (tre.y < 0) manda(vista.mac ? { tasto: 'su', con: ['ctrl'] } : { tasto: 'tab', con: ['win'] });
+    else manda(vista.mac ? { tasto: 'f11', con: [] } : { tasto: 'd', con: ['win'] });
   }
 
   return pad;
@@ -251,8 +252,10 @@ COSTRUISCI.trackpad = (pagina) => {
 const L = (testo) => testo.split('');
 const SHIFT = ['+shift', '^maiuscole', 1.5];
 const INDIETRO = ['backspace', '^cancella', 1.5];
-const RIGHE_ALTO = [['esc', 'Esc'], ['tab', 'Tab'], ['+ctrl', 'Ctrl'], ['+win', '^win'], ['+alt', 'Alt'],
-  ['canc', 'Canc'], ['sinistra', '^indietro'], ['su', '^su'], ['giu', '^giu'], ['destra', '^avanti']];
+const MODIFICATORI = [['+ctrl', 'Ctrl'], ['+win', '^win'], ['+alt', 'Alt']];
+const MODIFICATORI_MAC = [['+ctrl', 'Ctrl'], ['+alt', '^opzione'], ['+win', '^comando']];
+const rigaAlta = () => [['esc', 'Esc'], ['tab', 'Tab']].concat(vista.mac ? MODIFICATORI_MAC : MODIFICATORI, [['canc', 'Canc'],
+  ['sinistra', '^indietro'], ['su', '^su'], ['giu', '^giu'], ['destra', '^avanti']]);
 const STRATI = {
   abc: [L('1234567890'), L('qwertyuiop'), L('asdfghjkl\''), [SHIFT].concat(L('zxcvbnm'), [INDIETRO])],
   simboli: [L('!"£$%&/()='), L('èéìòàùç€@#'), L('[]{}+*-_?^'), [SHIFT].concat(L('<>\\|~;:°'), [INDIETRO])],
@@ -290,7 +293,7 @@ function creaTastiera() {
 
   function modificatore(m) {
     // Win due volte apre il menu Start; gli altri al secondo tocco restano bloccati.
-    if (m === 'win' && mod.win) {
+    if (m === 'win' && mod.win && !vista.mac) {
       mod.win = 0;
       manda({ tasto: 'win' });
     } else {
@@ -357,7 +360,7 @@ function creaTastiera() {
       simboli: [['=abc', 'abc', 1.3], ['=fn', 'Fn', 1.1]],
       fn: [['=abc', 'abc', 1.3], ['=simboli', '!?#', 1.1]] };
     const basso = altri[strato].concat([',', ['spazio', 'spazio', 3.6], '.', ['invio', '^invio', 1.8]]);
-    [RIGHE_ALTO].concat(STRATI[strato], [basso]).forEach((righe) => {
+    [rigaAlta()].concat(STRATI[strato], [basso]).forEach((righe) => {
       const riga = crea('div', 'r');
       righe.forEach((d) => riga.appendChild(crea1(d)));
       tastiera.appendChild(riga);

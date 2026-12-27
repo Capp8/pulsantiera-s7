@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img alt="Windows 11" src="https://img.shields.io/badge/PC-Windows%2011-4c8dff">
+  <img alt="Windows 11 or macOS" src="https://img.shields.io/badge/PC-Windows%2011%20%7C%20macOS-4c8dff">
   <img alt="Android 8 or later" src="https://img.shields.io/badge/Phone-Android%208%2B-3ddc84">
   <img alt="Connects over cable or Wi-Fi" src="https://img.shields.io/badge/Connection-USB%20%7C%20Wi--Fi-8b5cf6">
   <img alt="Traffic encrypted with AES-256" src="https://img.shields.io/badge/Encryption-AES--256-22c55e">
@@ -104,11 +104,11 @@ Taken on a real Galaxy S7, with sample data.
 
 ### What you need
 
-- a PC with **Windows 11**
-- a phone with **Android 8 or later**
+- a PC with **Windows 11** or a **Mac** ([instructions for Mac](#on-a-mac))
+- a phone with **Android 8 or later**, of any brand
 - a **USB cable** that carries data, not just power
 
-Tested on Windows 11 with a Galaxy S7 (Android 8). It should work on other recent phones and on Windows 10, but that has not been tested.
+Tested on Windows 11 with a Galaxy S7 (Android 8), and on an Apple Silicon Mac (macOS 27) with emulated phones (Android 14 and 16). It should work on Windows 10, but that has not been tested.
 
 ### 1. Set up the PC
 
@@ -140,8 +140,8 @@ cd C:\Pulsantiera
 
 ### 2. Set up the phone
 
-1. Open **Settings → About phone → Software information** and tap **Build number** seven times: *Developer options* will appear.
-2. In **Settings → Developer options** turn on **USB debugging**.
+1. Open **Settings → About phone → Software information** and tap **Build number** seven times: *Developer options* will appear. On some brands the entry is directly in **About phone**, or is called **OS version**.
+2. In **Settings → Developer options** turn on **USB debugging**. If you cannot find them, search for "developer" in Settings. On Xiaomi phones also turn on **Install via USB**.
 3. Connect the cable to the PC and, on the phone, accept **Allow USB debugging?**, ticking *Always allow from this computer*.
 
 Check that the PC can see it:
@@ -206,6 +206,49 @@ git pull
 
 Then close Pulsantiera from the icon next to the clock, repeat the `adb install` command from step 3 with the cable connected, and restart it with the command from step 5. Your buttons stay where they are.
 
+### On a Mac
+
+You need **macOS 14 or later**. Set up the phone as in [step 2](#2-set-up-the-phone); the rest is done from **Terminal**, with [Homebrew](https://brew.sh/) for the tools:
+
+```sh
+brew install uv
+brew install --cask android-platform-tools
+git clone https://github.com/Capp8/pulsantiera-s7.git ~/Pulsantiera
+cd ~/Pulsantiera
+```
+
+With the phone connected to the cable, install the app and start Pulsantiera:
+
+```sh
+adb install -r app/Pulsantiera.apk
+uv run python -m pulsantiera
+```
+
+To start it along with the Mac, close it with `Ctrl+C`, then:
+
+```sh
+./avvio_automatico.sh
+```
+
+You will find it in the menu bar. `./avvio_automatico.sh --togli` turns automatic start off. To update: `git pull`, then `adb install` and `./avvio_automatico.sh` again.
+
+**Permissions.** macOS asks for them the first time they are needed. You grant them in **System Settings → Privacy & Security**, to Terminal if you start it from there, to **python** when it starts by itself. Restart Pulsantiera after granting them.
+
+| Permission | What it is for |
+|---|---|
+| **Accessibility** | Mouse, keyboard and shortcuts |
+| **Screen Recording** | Mirroring a monitor on the phone |
+| **Automation** | Seeing Chrome's tabs, shutting down and restarting the Mac |
+
+**What is different from Windows.**
+
+- Shortcuts are written with `cmd`, `alt` (Option), `ctrl` and `shift`: `cmd+shift+4`. Apps are given by name: `programma: "Safari"`. There are examples in `config.esempio.mac.yaml`.
+- **Volumi** ("Volumes") shows the audio outputs and the microphone: macOS does not allow adjusting individual apps.
+- Temperatures come from the Mac's own sensors, with no other program. They vary from model to model.
+- On a mirrored monitor one finger acts as the mouse, held still it right-clicks, two fingers scroll.
+- **Schermo aggiuntivo** ("Additional screen") and the camera switch are not available.
+- **Accendi il PC** ("Turn on the PC") wakes the Mac from sleep, not when it is shut down.
+
 ---
 
 ## 🎨 Customizing
@@ -229,7 +272,7 @@ For example, if you use the volumes more than the mouse, drag **Volumi** ("Volum
 
 ### From the PC
 
-Everything is in `config.yaml`, including the order of the entries: the first four pages in the file are the ones in the bar. The file is created on first start by copying `config.esempio.yaml`. You can also open it from the icon next to the clock, with **Modifica i tasti** ("Edit the buttons"). As soon as you save, the phone updates.
+Everything is in `config.yaml`, including the order of the entries: the first four pages in the file are the ones in the bar. The file is created on first start by copying `config.esempio.yaml` (`config.esempio.mac.yaml` on a Mac). You can also open it from the icon next to the clock, with **Modifica i tasti** ("Edit the buttons"). As soon as you save, the phone updates.
 
 ```yaml
 - id: music
@@ -252,6 +295,8 @@ Everything is in `config.yaml`, including the order of the entries: the first fo
 Buttons with a free `comando` can be written **only here**: they cannot be created from the phone.
 
 ### Temperatures and watts
+
+On Windows (a [Mac](#on-a-mac) uses its own sensors):
 
 | Reading | Where it comes from |
 |---|---|
@@ -384,7 +429,7 @@ flowchart TB
   A["App page"] -- "secret pass,<br>new at every start" --> B["Bridge<br>in the app"]
   B == "AES-256-GCM<br>cable or Wi-Fi" ==> C["Tunnel<br>on the PC"]
   C -- "inside the PC only<br>127.0.0.1" --> D["Pulsantiera"]
-  D --> E["Windows"]
+  D --> E["Windows<br>or macOS"]
 ```
 
 - **No open ports on the PC.** The program listens only on `127.0.0.1`. It is always the PC that calls the phone.
@@ -413,7 +458,8 @@ You can also find these on the [website](https://capp8.github.io/pulsantiera-s7/
 | `unauthorized` in `adb devices` | Accept the question on the phone's screen |
 | It does not connect over Wi-Fi | Connect the cable for thirty seconds: the phone's address may have changed |
 | «Finestra di amministratore» ("Administrator window") | Windows does not accept simulated clicks and keys in windows running as administrator |
-| Shortcuts that do nothing | Start it with `uv run --isolated`: on some drives Windows reduces the program's privileges |
+| On a Mac, clicks and keys that do nothing | Grant the **Accessibility** permission ([how to](#on-a-mac)) and restart Pulsantiera |
+| On Windows, shortcuts that do nothing | Start it with `uv run --isolated`: on some drives Windows reduces the program's privileges |
 | The PC screens are not in **Altro** ("More") | You need app 1.2 or later: follow [Updating](#updating). If you already have it, check that `config.yaml` does not contain `schermi_pc: false` |
 | **Altro** shows **Duplica monitor** ("Mirror monitor") but not **Schermo aggiuntivo** ("Additional screen") | It must be [set up once](#setting-up-the-additional-screen-only-once). If you already did, open Virtual Driver Control and check that **Driver online** is shown at the top |
 | One of your monitors is missing | Press `Win+P` and choose **Extend** |
@@ -439,7 +485,7 @@ If you allowed it to turn the screen off, look for **Device administrators** in 
 adb uninstall it.pulsantiera.s7
 ```
 
-Finally, delete the `C:\Pulsantiera` folder. If you had set up the additional screen, [remove its driver too](#removing-the-additional-screen).
+Finally, delete the `C:\Pulsantiera` folder. On a Mac the first command is `./avvio_automatico.sh --togli` and the folder is `~/Pulsantiera`. If you had set up the additional screen, [remove its driver too](#removing-the-additional-screen).
 
 ---
 
@@ -459,7 +505,7 @@ The app, with **JDK 17** and **Android SDK 34**, from the `android` folder:
 
 | Folder | Contents |
 |---|---|
-| `pulsantiera/` | The PC program, in Python (FastAPI, WebSocket) |
+| `pulsantiera/` | The PC program, in Python (FastAPI, WebSocket). `piattaforma.py` chooses between the Windows part and the Mac one, in the `*_mac.py` files |
 | `pulsantiera/pagina/` | The interface in HTML, CSS and JavaScript, with no framework |
 | `app/` | The phone app, already built |
 | `android/` | The app's Kotlin source: full screen, encrypted bridge, PC screens, turning the screen on and off |

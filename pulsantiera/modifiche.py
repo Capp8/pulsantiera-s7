@@ -13,7 +13,7 @@ from pathlib import Path
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
-from . import siti
+from . import MAC, siti
 from .configurazione import Config, ErroreConfig, da_testo
 
 PRONTE = {
@@ -55,6 +55,51 @@ PRONTE = {
     "riavvia": {"nome": "Riavvia", "sistema": "riavvia"},
     "spegni": {"nome": "Spegni PC", "sistema": "spegni"},
 }  # fmt: skip
+
+# Sul Mac cambiano i tasti, e alcune azioni di Windows non ci sono.
+PRONTE_MAC = {
+    "annulla": {"scorciatoia": "cmd+z"},
+    "ripeti": {"scorciatoia": "cmd+shift+z"},
+    "taglia": {"scorciatoia": "cmd+x"},
+    "copia": {"scorciatoia": "cmd+c"},
+    "incolla": {"scorciatoia": "cmd+v"},
+    "seleziona": {"scorciatoia": "cmd+a"},
+    "salva": {"scorciatoia": "cmd+s"},
+    "trova": {"scorciatoia": "cmd+f"},
+    "stampa": {"scorciatoia": "cmd+p"},
+    "emoji": {"scorciatoia": "ctrl+cmd+spazio"},
+    "cattura": {"scorciatoia": "cmd+shift+5"},
+    "desktop": {"scorciatoia": "f11"},
+    "finestre": {"scorciatoia": "ctrl+su"},
+    "cambia": {"nome": "Cambia programma", "scorciatoia": "cmd+tab"},
+    "chiudi": {"scorciatoia": "cmd+w"},
+    "intero": {"scorciatoia": "ctrl+cmd+f"},
+    "impostazioni": {
+        "nome": "Impostazioni Mac", "icona": "impostazioni",
+        "programma": "/System/Applications/System Settings.app",
+    },
+    "attivita": {
+        "nome": "Monitoraggio Attività", "icona": "attivita",
+        "programma": "/System/Applications/Utilities/Activity Monitor.app",
+    },
+    "blocca": {"nome": "Blocca Mac", "icona": "blocca", "scorciatoia": "ctrl+cmd+q"},
+    "spegni": {"nome": "Spegni Mac"},
+}  # fmt: skip
+SOLO_WINDOWS = {"telecamera", "appunti", "registra", "proietta"}
+
+
+def per_mac(pronte: dict[str, dict]) -> dict[str, dict]:
+    adatte = {}
+    for id_, pronta in pronte.items():
+        if id_ not in SOLO_WINDOWS:
+            sua = PRONTE_MAC.get(id_, {})
+            # Un programma prende il posto della scorciatoia o del comando di Windows.
+            adatte[id_] = sua if "icona" in sua else pronta | sua
+    return adatte
+
+
+if MAC:
+    PRONTE = per_mac(PRONTE)
 
 
 def _yaml() -> YAML:

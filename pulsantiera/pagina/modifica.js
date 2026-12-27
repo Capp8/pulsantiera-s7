@@ -539,7 +539,10 @@ function foglioScorciatoia(dove) {
     const campo = campoNome(corpo, '');
     const premuti = crea('div', 'segmenti');
     const scelti = {};
-    [['ctrl', 'Ctrl'], ['shift', 'Maiusc'], ['alt', 'Alt'], ['win', 'Win']].forEach(([m, nome]) => {
+    const modificatori = vista.mac
+      ? [['ctrl', 'Ctrl'], ['alt', 'Opzione'], ['shift', 'Maiusc'], ['cmd', 'Comando']]
+      : [['ctrl', 'Ctrl'], ['shift', 'Maiusc'], ['alt', 'Alt'], ['win', 'Win']];
+    modificatori.forEach(([m, nome]) => {
       const b = bottone('', nome, () => {
         scelti[m] = !scelti[m];
         b.className = scelti[m] ? 'scelto' : '';
@@ -559,7 +562,7 @@ function foglioScorciatoia(dove) {
     const scelta = sceltaIcona(corpo, 'tastiera');
     corpo.appendChild(bottone('grande primario', 'Crea', () => {
       if (!tasto.value) { avvisa('Scegli il tasto da premere'); return; }
-      const nomi = ['ctrl', 'shift', 'alt', 'win'].filter((m) => scelti[m]).concat(tasto.value);
+      const nomi = modificatori.map(([m]) => m).filter((m) => scelti[m]).concat(tasto.value);
       chiediModifica(Object.assign({
         cosa: 'crea', nome: campo.value || nomi.join('+'), icona: scelta.icona, scorciatoia: nomi.join('+')
       }, dove));

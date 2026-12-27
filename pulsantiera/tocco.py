@@ -1,69 +1,21 @@
-"""Le dita sul telefono diventano tocchi veri di Windows, anche più di uno insieme."""
-
-import ctypes
-from ctypes import wintypes
-
-from .schermo_windows import pixel_veri
+"""Le dita sul telefono diventano tocchi sul PC, anche più di uno insieme."""
 
 DITA = 10
 SCALA = 65535  # il telefono manda le posizioni da 0 a SCALA, qualunque sia il monitor
 GIU, MUOVE, SU, ANNULLA = range(4)
 
+# I segni sono quelli di Windows; tocco_mac.py li traduce in gesti del mouse.
 _IN_PORTATA, _A_CONTATTO = 0x2, 0x4
-_PREMUTO = 0x10000 | _IN_PORTATA | _A_CONTATTO
-_AGGIORNATO = 0x20000 | _IN_PORTATA | _A_CONTATTO
-_ALZATO = 0x40000
-_ANNULLATO = 0x40000 | 0x8000
-_TOCCO = 2
-
-
-class _Puntatore(ctypes.Structure):
-    _fields_ = [
-        ("pointerType", wintypes.DWORD), ("pointerId", wintypes.UINT), ("frameId", wintypes.UINT),
-        ("pointerFlags", wintypes.UINT), ("sourceDevice", wintypes.HANDLE), ("hwndTarget", wintypes.HWND),
-        ("ptPixelLocation", wintypes.POINT), ("ptHimetricLocation", wintypes.POINT),
-        ("ptPixelLocationRaw", wintypes.POINT), ("ptHimetricLocationRaw", wintypes.POINT),
-        ("dwTime", wintypes.DWORD), ("historyCount", wintypes.UINT), ("InputData", ctypes.c_int),
-        ("dwKeyStates", wintypes.DWORD), ("PerformanceCount", ctypes.c_uint64), ("ButtonChangeType", ctypes.c_int),
-    ]  # fmt: skip
-
-
-class _Contatto(ctypes.Structure):
-    _fields_ = [
-        ("pointerInfo", _Puntatore), ("touchFlags", wintypes.UINT), ("touchMask", wintypes.UINT),
-        ("rcContact", wintypes.RECT), ("rcContactRaw", wintypes.RECT),
-        ("orientation", wintypes.UINT), ("pressure", wintypes.UINT),
-    ]  # fmt: skip
-
-
-_user32 = ctypes.WinDLL("user32", use_last_error=True)
-_user32.InitializeTouchInjection.argtypes = [wintypes.UINT, wintypes.DWORD]
-_user32.InjectTouchInput.argtypes = [wintypes.UINT, ctypes.POINTER(_Contatto)]
-_avviato = False
-
-
-def inietta(contatti: list[tuple[int, int, int, int]]) -> None:
-    """Manda a Windows un istante con tutte le dita: (numero, segni, x, y) in pixel veri."""
-    global _avviato
-    with pixel_veri():
-        if not _avviato:
-            if not _user32.InitializeTouchInjection(DITA, 1):
-                raise ctypes.WinError(ctypes.get_last_error())
-            _avviato = True
-        vettore = (_Contatto * len(contatti))()
-        for voce, (numero, segni, x, y) in zip(vettore, contatti):
-            voce.pointerInfo.pointerType = _TOCCO
-            voce.pointerInfo.pointerId = numero
-            voce.pointerInfo.pointerFlags = segni
-            voce.pointerInfo.ptPixelLocation = wintypes.POINT(x, y)
-        if not _user32.InjectTouchInput(len(vettore), vettore):
-            raise ctypes.WinError(ctypes.get_last_error())
+PREMUTO = 0x10000 | _IN_PORTATA | _A_CONTATTO
+AGGIORNATO = 0x20000 | _IN_PORTATA | _A_CONTATTO
+ALZATO = 0x40000
+ANNULLATO = 0x40000 | 0x8000
 
 
 class Tocco:
     """Uno per collegamento: ricorda le dita appoggiate, per poterle alzare tutte."""
 
-    def __init__(self, riquadro: tuple[int, int, int, int], manda=inietta):
+    def __init__(self, riquadro: tuple[int, int, int, int], manda):
         self._x, self._y, self._larghezza, self._altezza = riquadro
         self._manda = manda
         self._giu: dict[int, tuple[int, int]] = {}
@@ -88,9 +40,9 @@ class Tocco:
             elif numero not in self._giu or fase not in (GIU, MUOVE, SU, ANNULLA):
                 continue
             elif fase in (SU, ANNULLA):
-                alzate[numero] = _ALZATO if fase == SU else _ANNULLATO
+                alzate[numero] = ALZATO if fase == SU else ANNULLATO
             self._giu[numero] = punto
-        self._istante({numero: _PREMUTO for numero in premute})
+        self._istante({numero: PREMUTO for numero in premute})
         # Windows vuole il dito alzato nello stesso punto dell'ultimo aggiornamento, già mandato.
         if alzate:
             self._istante(alzate)
@@ -104,11 +56,11 @@ class Tocco:
     def rilascia(self) -> None:
         """Il telefono è sparito: nessun dito deve restare appoggiato."""
         if self._giu:
-            self._istante({numero: _ANNULLATO for numero in self._giu})
+            self._istante({numero: ANNULLATO for numero in self._giu})
             self._giu.clear()
 
     def _istante(self, segni: dict[int, int]) -> None:
-        contatti = [(n, segni.get(n, _AGGIORNATO), *p) for n, p in sorted(self._giu.items())]
+        contatti = [(n, segni.get(n, AGGIORNATO), *p) for n, p in sorted(self._giu.items())]
         if not contatti:
             return
         try:

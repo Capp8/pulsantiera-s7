@@ -1,8 +1,8 @@
 import pytest
 
-from pulsantiera import modifiche
+from pulsantiera import MAC, modifiche
 from pulsantiera.configurazione import ErroreConfig, carica
-from pulsantiera.schede import pulisci
+from pulsantiera.piattaforma import schede
 
 FILE = """# testa
 pagine:
@@ -150,6 +150,7 @@ def test_file_rotto_sul_pc_non_viene_sovrascritto(percorso):
     assert percorso.read_text(encoding="utf-8") == "pagine: ["
 
 
+@pytest.mark.skipif(MAC, reason="sul Mac i titoli arrivano già puliti")
 @pytest.mark.parametrize(
     "grezzo, atteso",
     [
@@ -159,4 +160,4 @@ def test_file_rotto_sul_pc_non_viene_sovrascritto(percorso):
     ],
 )
 def test_titoli_delle_schede(grezzo, atteso):
-    assert pulisci(grezzo) == atteso
+    assert schede.pulisci(grezzo) == atteso

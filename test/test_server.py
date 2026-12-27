@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from pulsantiera import server
+from pulsantiera import MAC, server
 from pulsantiera.azioni import Tasto, esegui
 from pulsantiera.configurazione import Config, Pagina
 
@@ -24,7 +24,7 @@ def client(monkeypatch):
                     "due",
                     "Due",
                     (
-                        Tasto("male", "Male", "echo si e rotto& exit 3"),
+                        Tasto("male", "Male", "echo si e rotto&& exit 3"),
                         Tasto("zitto", "Zitto", "exit 0"),
                     ),
                 ),
@@ -99,7 +99,7 @@ def test_messaggi_non_validi_ignorati(client):
 
 
 def test_timeout_chiude_il_comando():
-    riuscito, dettaglio = esegui(Tasto("x", "X", "ping -n 30 127.0.0.1", timeout=1))
+    riuscito, dettaglio = esegui(Tasto("x", "X", "sleep 30 | cat" if MAC else "ping -n 30 127.0.0.1", timeout=1))
     assert not riuscito
     assert "interrotto" in dettaglio
 

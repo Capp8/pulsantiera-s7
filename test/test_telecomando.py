@@ -1,19 +1,20 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from pulsantiera import azioni, server, sistema, windows
+from pulsantiera import COMPUTER, MAC, azioni, server, sistema
 from pulsantiera.azioni import Tasto
 from pulsantiera.configurazione import Config, Pagina
+from pulsantiera.piattaforma import energia, scrivania
 from test_server import apri
 
 
 @pytest.fixture
 def chiamate(monkeypatch):
-    """Registra ciò che arriverebbe a Windows, senza muovere niente sul PC."""
+    """Registra ciò che arriverebbe al sistema, senza muovere niente sul PC."""
     fatte = []
     for nome in ("muovi_mouse", "rotella", "tasto_mouse", "premi_scorciatoia", "scrivi"):
-        monkeypatch.setattr(windows, nome, lambda *a, nome=nome: fatte.append((nome, *a)))
-    monkeypatch.setattr(windows, "finestra_protetta", lambda: False)
+        monkeypatch.setattr(scrivania, nome, lambda *a, nome=nome: fatte.append((nome, *a)))
+    monkeypatch.setattr(scrivania, "finestra_protetta", lambda: False)
     monkeypatch.setattr(sistema, "esegui", lambda cosa: fatte.append(("sistema", cosa)))
     monkeypatch.setattr(server, "SECONDI_CONTO", 1)
     monkeypatch.setattr(server, "stati", {})
@@ -57,8 +58,8 @@ def test_mouse_e_tastiera_validi(chiamate):
         ("tasto_mouse", "destro", True),
         ("tasto_mouse", "destro", False),
         ("scrivi", "è €"),
-        ("premi_scorciatoia", (0x11, ord("C"))),
-        ("premi_scorciatoia", (0x5B,)),
+        ("premi_scorciatoia", scrivania.leggi_scorciatoia("ctrl+c")),
+        ("premi_scorciatoia", scrivania.leggi_scorciatoia("win")),
     ]
 
 
@@ -100,7 +101,7 @@ def test_telefono_sparito_rilascia_il_mouse(chiamate):
 def test_spegnere_chiede_conferma_e_si_annulla(chiamate):
     with apri(client()) as ws:
         tasti = ws.receive_json()["pagine"][0]["tasti"]
-        assert tasti[0]["domanda"] == "Spegnere il PC?"
+        assert tasti[0]["domanda"] == f"Spegnere il {COMPUTER}?"
         manda(ws, {"premuto": "off"}, {"premuto": "off", "confermato": "si"})
         assert chiamate == []  # senza un sì esplicito non succede nulla
 
@@ -119,8 +120,11 @@ def test_spegnere_chiede_conferma_e_si_annulla(chiamate):
 
 def test_spegnimento_senza_forzare(monkeypatch):
     comandi = []
-    monkeypatch.setattr(sistema.subprocess, "run", lambda c, **_: comandi.append(c[1:]))
+    monkeypatch.setattr(energia.subprocess, "run", lambda c, **_: comandi.append(c[1:]))
     azioni.esegui(Tasto("a", "A", sistema="spegni"))
     azioni.esegui(Tasto("b", "B", sistema="riavvia"))
+    if MAC:  # System Events chiede ai programmi di chiudersi: possono dire di no
+        assert [c[-1].split()[-2:] for c in comandi] == [["shut", "down"], ["to", "restart"]]
+        return
     # /f chiuderebbe i documenti non salvati, e un tempo > 0 lo sottintende.
     assert comandi == [["/s", "/t", "0"], ["/r", "/t", "0"]]

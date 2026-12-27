@@ -1,10 +1,13 @@
 """Esecuzione delle azioni dei tasti."""
 
+import os
+import signal
 import subprocess
 import time
 from dataclasses import dataclass
 
-from . import interruttori, schede, sistema, windows
+from . import MAC, interruttori, sistema
+from .piattaforma import schede, scrivania
 
 NIENTE_FINESTRA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -31,6 +34,8 @@ class Tasto:
 
 def _testo(dati: bytes) -> str:
     # npm, git e simili scrivono in UTF-8, i comandi di Windows nella codepage OEM.
+    if MAC:
+        return dati.decode("utf-8", errors="replace")
     try:
         return dati.decode("utf-8")
     except UnicodeDecodeError:
@@ -49,14 +54,31 @@ def esegui(tasto: Tasto) -> tuple[bool, str]:
         elif tasto.sito:
             schede.apri_sito(tasto.sito, tasto.nome)
         elif tasto.scorciatoia:
-            windows.premi_scorciatoia(windows.leggi_scorciatoia(tasto.scorciatoia))
+            scrivania.premi_scorciatoia(scrivania.leggi_scorciatoia(tasto.scorciatoia))
         else:
-            windows.apri(tasto.programma, tasto.processo)
+            scrivania.apri(tasto.programma, tasto.processo)
     except subprocess.CalledProcessError as errore:
-        return False, _testo(errore.stderr).strip()[:120] or "rifiutato da Windows"
+        return False, _testo(errore.stderr).strip()[:120] or "rifiutato dal sistema"
+    except subprocess.TimeoutExpired:
+        return False, "il sistema non risponde"
     except OSError as errore:
         return False, errore.strerror or str(errore)
     return True, ""
+
+
+def _chiudi_albero(processo: subprocess.Popen) -> None:
+    """Con shell=True va chiuso tutto ciò che il comando ha avviato, non solo la shell."""
+    if MAC:
+        try:
+            os.killpg(processo.pid, signal.SIGKILL)
+        except ProcessLookupError:  # ha appena finito da solo
+            pass
+        return
+    subprocess.run(
+        ["taskkill", "/T", "/F", "/PID", str(processo.pid)],
+        capture_output=True,
+        creationflags=NIENTE_FINESTRA,
+    )
 
 
 def _comando(tasto: Tasto) -> tuple[bool, str]:
@@ -70,6 +92,7 @@ def _comando(tasto: Tasto) -> tuple[bool, str]:
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             creationflags=NIENTE_FINESTRA,
+            start_new_session=MAC,
         )
     except OSError as errore:
         return False, str(errore)
@@ -77,12 +100,7 @@ def _comando(tasto: Tasto) -> tuple[bool, str]:
     try:
         uscita, _ = processo.communicate(timeout=tasto.timeout)
     except subprocess.TimeoutExpired:
-        # Con shell=True va chiuso tutto l'albero, non solo cmd.exe.
-        subprocess.run(
-            ["taskkill", "/T", "/F", "/PID", str(processo.pid)],
-            capture_output=True,
-            creationflags=NIENTE_FINESTRA,
-        )
+        _chiudi_albero(processo)
         processo.communicate()
         return False, f"interrotto dopo {tasto.timeout:.0f} s"
 
