@@ -10,6 +10,7 @@ const GUIDE = [
     titolo: 'Muoversi fra le pagine', icona: 'casa',
     passi: ['Tocca una voce della barra per aprire la sua pagina.',
       'Oppure scorri di lato con il dito. Nella pagina Mouse parti dal bordo dello schermo.',
+      'Se i pulsanti sono più di otto scorri in su: compaiono gli altri, una schermata alla volta.',
       'Altro raccoglie le pagine che non stanno nella barra e gli schermi del PC.',
       'Il tasto Indietro del telefono chiude quello che hai aperto.']
   },

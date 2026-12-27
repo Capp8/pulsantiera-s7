@@ -147,7 +147,7 @@ COSTRUISCI.impostazioni = (pagina) => {
   levetta(aspetto, 'Vibrazione', 'vibrazione');
 
   const scorrimento = gruppo(pagina, 'Scorrimento');
-  scelta(scorrimento, 'Lista dei pulsanti', [['continua', 'Continua'], ['schermate', 'A schermate'], ['infinita', 'Infinita']],
+  scelta(scorrimento, 'Lista dei pulsanti', [['schermate', 'A schermate'], ['continua', 'Continua'], ['infinita', 'Infinita']],
     opzioni.lista, (v) => { cambia('lista', v); preparaListe(); });
   levetta(scorrimento, 'Giro delle pagine', 'infinito', 'Con lo swipe, dall\'ultima si torna alla prima');
 

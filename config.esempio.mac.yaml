@@ -1,9 +1,9 @@
 # Pagine e tasti della pulsantiera. Al primo avvio questo file viene copiato in config.yaml:
-# modifica quello (o i tasti direttamente dal telefono), non questo.
+# modifica quello (o i tasti direttamente dal telefono), non questo. I programmi che non hai restano fuori.
 # Basta salvarlo: la pulsantiera si aggiorna da sola.
 # Se c'è un errore restano i tasti di prima e il motivo compare nel programma sul Mac.
 #
-# Una pagina è di tipo "tasti" (al massimo 24), "trackpad", "tastiera", "schede" (di Chrome),
+# Una pagina è di tipo "tasti" (al massimo 24, otto per schermata: si scorre in verticale), "trackpad", "tastiera", "schede" (di Chrome),
 # "volumi", "temperature", "claude" o "impostazioni" (del telefono). Può avere anche lei un'icona.
 # Le prime quattro pagine stanno nella barra del telefono, le altre in "Altro": l'ordine si cambia
 # anche dal telefono, tenendo premuta una voce della barra.
@@ -62,6 +62,27 @@ pagine:
       - id: raiplay
         nome: RaiPlay
         sito: https://www.raiplay.it/
+      - id: claude
+        nome: Claude
+        programma: Claude
+      - id: chatgpt
+        nome: ChatGPT
+        programma: ChatGPT
+      - id: blender
+        nome: Blender
+        programma: Blender
+      - id: word
+        nome: Word
+        programma: Microsoft Word
+      - id: vscode
+        nome: Visual Studio Code
+        programma: Visual Studio Code
+      - id: whatsapp
+        nome: WhatsApp
+        programma: WhatsApp
+      - id: telegram
+        nome: Telegram
+        programma: Telegram
 
   mouse:
     nome: Mouse

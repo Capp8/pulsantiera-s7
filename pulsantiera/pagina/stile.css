@@ -118,6 +118,17 @@ img.icona { border-radius: 0; }
 /* Con più di otto tasti la riga dopo sporge dal basso: si vede che la lista continua. */
 .griglia.lunga { grid-auto-rows: calc((100% - 46px) / 4); }
 @media (orientation: landscape) { .griglia.lunga { grid-auto-rows: calc((100% - 26px) / 2); } }
+/* A schermate i tasti restano grandi uguali e la riga dopo non sporge: che continua lo dicono i punti. */
+.pagina.griglia.schermate { height: calc(100% - 2px); padding-bottom: 10px; }
+#cartella .griglia.schermate { margin-bottom: 2px; padding-bottom: 10px; }
+.griglia.schermate { will-change: scroll-position; }
+#punti { position: fixed; right: 3px; top: 50%; z-index: 3; transform: translateY(-50%); pointer-events: none; }
+#punti i {
+  display: block; width: 6px; height: 6px; margin: 6px 0; border-radius: 3px; background: var(--tenue); opacity: .5;
+  transition: height .2s ease-out, background-color .2s;
+}
+#punti .qui { height: 20px; background: var(--accento); opacity: 1; }
+@media (orientation: landscape) { #punti { top: calc(50% + 22px); } }
 .tasto {
   position: relative; min-width: 0; padding: 0; overflow: hidden; text-align: left;
   border: 1px solid transparent; border-radius: var(--tondo-scheda); background: var(--piano);

@@ -55,6 +55,7 @@ No account, no cloud, no ads: phone and PC talk to each other directly.
 | | |
 |---|---|
 | **Buttons** | Open apps and websites, run shortcuts, turn microphone, audio and camera on and off |
+| **Screens** | With more than eight buttons, swipe vertically: the others snap into place, one screen at a time |
 | **Folders** | Drag one button onto another to create a folder, just like on a phone's home screen |
 | **Mouse** | The screen becomes a trackpad: two fingers to scroll, three to switch windows |
 | **Keyboard** | All the keys, plus a field for dictating or typing longer text |
@@ -242,7 +243,7 @@ You will find it in the menu bar. `./avvio_automatico.sh --togli` turns automati
 
 **What is different from Windows.**
 
-- Shortcuts are written with `cmd`, `alt` (Option), `ctrl` and `shift`: `cmd+shift+4`. Apps are given by name: `programma: "Safari"`. There are examples in `config.esempio.mac.yaml`.
+- Shortcuts are written with `cmd`, `alt` (Option), `ctrl` and `shift`: `cmd+shift+4`. Apps are given by name: `programma: "Safari"`. There are examples in `config.esempio.mac.yaml`. On first start **Principale** ("Main") also has Claude, ChatGPT, Blender, Word, Visual Studio Code, WhatsApp and Telegram: the ones you do not have are left out.
 - **Volumi** ("Volumes") shows the audio outputs and the microphone: macOS does not allow adjusting individual apps.
 - Temperatures come from the Mac's own sensors, with no other program. They vary from model to model.
 - On a mirrored monitor one finger acts as the mouse, held still it right-clicks, two fingers scroll.

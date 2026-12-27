@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from pulsantiera import MAC, modifiche
@@ -141,6 +143,18 @@ def test_azioni_pronte_tutte_valide(percorso):
         if i % 20 == 0:
             percorso.write_text(FILE, encoding="utf-8")
         applica(percorso, cosa="crea", pagina="a", pronta=id_)
+
+
+def test_i_programmi_che_mancano_restano_fuori_dall_esempio():
+    esempio = (Path(__file__).parents[1] / "config.esempio.mac.yaml").read_text(encoding="utf-8")
+    assert modifiche.solo_presenti(esempio, lambda _: True) == esempio
+    senza = modifiche.solo_presenti(esempio, lambda programma: programma not in ("Blender", "Telegram"))
+    tolte = set(esempio.splitlines()) - set(senza.splitlines())
+    assert tolte == {
+        f"{spazi}{riga}"
+        for nome in ("Blender", "Telegram")
+        for spazi, riga in (("      - ", f"id: {nome.lower()}"), (" " * 8, f"nome: {nome}"), (" " * 8, f"programma: {nome}"))
+    }
 
 
 def test_file_rotto_sul_pc_non_viene_sovrascritto(percorso):
