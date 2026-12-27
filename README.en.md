@@ -60,7 +60,7 @@ No account, no cloud, no ads: phone and PC talk to each other directly.
 | **Mouse** | The screen becomes a trackpad: two fingers to scroll, three to switch windows |
 | **Keyboard** | All the keys, plus a field for dictating or typing longer text |
 | **Tabs** | See the tabs open in Chrome, switch between them and close them |
-| **Volumes** | The PC's volume at the top, then one slider for each app that is playing sound. Tap the icon next to a slider to mute it, tap it again to unmute |
+| **Volumes** | The PC's volume at the top, then one slider for each app that is playing sound. Tap the icon next to a slider to mute it, tap it again to unmute. Press and hold the **Audio** button for a full-screen + and - |
 | **Monitor** | CPU and graphics card load, free RAM, watts and temperatures, constantly updated |
 | **System** | Lock, suspend, restart or shut down the PC, always with a confirmation |
 | **PC screens** | The phone mirrors one of the PC's monitors, or becomes an additional screen, and you control it with your fingers ([how to use it](#pc-screens-on-the-phone)) |
@@ -256,7 +256,7 @@ You will find it in the menu bar. `./avvio_automatico.sh --togli` turns automati
 
 ### From the phone
 
-**The buttons.** Press and hold a button: they all start to wiggle, just like on a phone's home screen.
+**The buttons.** Press and hold a button, except Audio which opens the volume: they all start to wiggle, just like on a phone's home screen.
 
 - **drag** to change the order
 - **drop it onto another one** to create a folder

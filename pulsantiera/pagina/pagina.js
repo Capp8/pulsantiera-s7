@@ -88,7 +88,7 @@ function creaTasto(t) {
     x = e.clientX;
     y = e.clientY;
     tasto.dataset.tenuto = '';
-    lungo = setTimeout(() => { tasto.dataset.tenuto = 'si'; apriModifica(); }, 600);
+    lungo = setTimeout(() => { tasto.dataset.tenuto = 'si'; if (t.volume) foglioVolume(); else apriModifica(); }, 600);
   });
   tasto.addEventListener('pointermove', (e) => {
     if (lungo && Math.hypot(e.clientX - x, e.clientY - y) > 10) ferma();
@@ -439,6 +439,61 @@ AGGIORNA.volumi = (pagina, righe) => {
     scriviLivello(v, Date.now() < v.fino ? Number(v.cursore.value) : r.livello);
   });
 };
+
+/* --- Volume a tutto schermo, tenendo premuto Audio --- */
+
+const ALZA_ANCORA = 420, ALZA_OGNI = 110; // ms: tenendo premuto + o - il volume continua a muoversi
+let mostraVolume = null; // scrive il livello nella schermata aperta
+
+/* Due tasti grandi sopra la pagina, che si intravede sotto: toccarla chiude, come in ogni foglio. */
+function foglioVolume() {
+  chiudiFoglio();
+  gesto = null; // il dito è ancora giù: se si sposta non deve cambiare pagina
+  vibra(30);
+  const foglio = trova('foglio');
+  const livello = crea('div', 'livello');
+  const numero = crea('p', 'numero');
+  const linea1 = crea('div', 'linea-volume');
+  const pieno = crea('i');
+  linea1.appendChild(pieno);
+  livello.appendChild(numero);
+  livello.appendChild(linea1);
+  livello.setAttribute('role', 'status');
+
+  let ancora = null;
+  const ferma = () => { clearTimeout(ancora); clearInterval(ancora); };
+  const tasti = [['meno', 'Abbassa il volume', -5], ['piu', 'Alza il volume', 5]].map(([segno, nome, passo]) => {
+    const b = bottone('alza', '', () => {}, segno);
+    b.setAttribute('aria-label', nome);
+    const muovi = () => { vibra(8); manda({ alza: passo }); };
+    b.addEventListener('pointerdown', () => {
+      ferma();
+      b.classList.add('premuto');
+      muovi();
+      ancora = setTimeout(() => { ancora = setInterval(muovi, ALZA_OGNI); }, ALZA_ANCORA);
+    });
+    ['pointerup', 'pointercancel'].forEach((tipo) => b.addEventListener(tipo, () => {
+      ferma();
+      b.classList.remove('premuto');
+    }));
+    return b;
+  });
+  [tasti[0], livello, tasti[1]].forEach((e) => foglio.appendChild(e));
+  foglio.className = 'volume';
+  foglio.hidden = false;
+  alChiudere = () => { ferma(); mostraVolume = null; };
+  mostraVolume = (m) => {
+    const si = m.livello !== null;
+    foglio.classList.toggle('zitto', !si || m.muto);
+    numero.textContent = !si ? 'Questa uscita non si regola da qui' : m.muto ? 'Muto' : m.livello + '%';
+    numero.classList.toggle('spiega', !si);
+    linea1.hidden = !si;
+    pieno.style.width = (m.livello || 0) + '%';
+    tasti.forEach((b) => { b.disabled = !si; });
+    if (!si) ferma();
+  };
+  manda({ alza: 0 }); // solo per sapere a che punto è
+}
 
 /* --- Schede di Chrome --- */
 
@@ -1021,6 +1076,8 @@ ws.onmessage = (evento) => {
     arrivaClaude(m);
   } else if (m.tipo === 'avviso') {
     avvisa(m.testo);
+  } else if (m.tipo === 'volume') {
+    if (mostraVolume) mostraVolume(m);
   } else if (m.tipo === 'conto') {
     mostraConto(m);
   } else if (m.tipo === 'catalogo') {

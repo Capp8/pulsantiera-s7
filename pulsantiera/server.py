@@ -353,6 +353,7 @@ def aspetto(tasto: Tasto) -> dict:
         "sito": bool(tasto.sito),  # come un programma, può mostrare il suo logo
         "domanda": sistema.domanda(tasto.sistema),
         "nota": sistema.nota(tasto.sistema),
+        "volume": tasto.interruttore == "audio",  # tenuto premuto apre il volume a tutto schermo
         **stati[tasto.id],
     }
 
@@ -521,6 +522,19 @@ async def regola(messaggio: dict) -> None:
         log.warning("volume: %s", errore)
 
 
+async def alza(ws: WebSocket, passo) -> None:
+    """Alza o abbassa il volume di tutto il computer, poi dice a che punto è; con 0 lo dice soltanto."""
+    if type(passo) is not int or abs(passo) > 10:
+        return
+    try:
+        esito = await asyncio.to_thread(audio.regola_audio, passo)
+    except Exception as errore:  # uscita scollegata nel frattempo
+        log.warning("volume: %s", errore)
+        esito = None
+    livello, muto = esito or (None, False)
+    await ws.send_json({"tipo": "volume", "livello": livello, "muto": muto})
+
+
 async def telecomanda(ws: WebSocket, telecomando: Telecomando, messaggio: dict) -> None:
     # Senza thread: SendInput dura microsecondi e l'ordine dei movimenti va rispettato.
     try:
@@ -577,6 +591,9 @@ async def canale(ws: WebSocket) -> None:
                 continue
             if isinstance(messaggio.get("volume"), str):
                 await regola(messaggio)
+                continue
+            if "alza" in messaggio:
+                await alza(ws, messaggio["alza"])
                 continue
             if messaggio.keys() & {"mouse", "tasto", "testo"}:
                 # Solo se config.yaml ha una pagina che li usa.

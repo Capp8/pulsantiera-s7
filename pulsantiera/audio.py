@@ -209,6 +209,22 @@ def accendi_audio(acceso: bool) -> None:
 
 
 @nel_thread_com
+def regola_audio(passo: int) -> tuple[int, bool] | None:
+    """Sposta il volume dell'uscita principale e dice livello e muto. Alzarlo toglie il muto."""
+    uscita = _uscita_predefinita()
+    if uscita is None:
+        return None
+    volume = _volume(uscita)
+    livello = round(volume.GetMasterVolumeLevelScalar() * 100)
+    if passo > 0:
+        volume.SetMute(False, None)
+    if passo:
+        livello = max(0, min(livello + passo, 100))
+        volume.SetMasterVolumeLevelScalar(livello / 100, None)
+    return livello, bool(volume.GetMute())
+
+
+@nel_thread_com
 def microfono_acceso() -> bool | None:
     """Vero se almeno un microfono è aperto: "spento" deve voler dire tutti spenti."""
     muti = [_volume(m).GetMute() for m in _dispositivi(EDataFlow.eCapture)]

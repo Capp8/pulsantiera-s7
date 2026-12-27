@@ -58,7 +58,7 @@ Niente account, niente cloud e niente pubblicità: telefono e PC si parlano dire
 | **Mouse** | Lo schermo diventa un trackpad: due dita per scorrere, tre per cambiare finestra |
 | **Tastiera** | Tasti completi, più un campo per dettare o scrivere testi lunghi |
 | **Schede** | Vedi le schede aperte in Chrome, passi da una all'altra e le chiudi |
-| **Volumi** | In alto il volume del PC, sotto un cursore per ogni programma che sta suonando. Tocca l'icona accanto al cursore per silenziarlo, toccala di nuovo per riattivarlo |
+| **Volumi** | In alto il volume del PC, sotto un cursore per ogni programma che sta suonando. Tocca l'icona accanto al cursore per silenziarlo, toccala di nuovo per riattivarlo. Tenendo premuto il pulsante **Audio** compaiono + e - a tutto schermo |
 | **Monitor** | Carico di CPU e scheda video, RAM libera, watt e temperature, aggiornati di continuo |
 | **Sistema** | Blocca, sospendi, riavvia o spegni il PC, sempre con conferma |
 | **Schermi del PC** | Il telefono duplica un monitor del PC, o diventa uno schermo aggiuntivo, e lo comandi con le dita ([come si usa](#schermi-del-pc-sul-telefono)) |
@@ -254,7 +254,7 @@ La trovi nella barra dei menu. `./avvio_automatico.sh --togli` toglie l'avvio au
 
 ### Dal telefono
 
-**I pulsanti.** Tieni premuto un pulsante: tutti cominciano a tremare, come sulla Home di un telefono.
+**I pulsanti.** Tieni premuto un pulsante, tranne Audio che apre il volume: tutti cominciano a tremare, come sulla Home di un telefono.
 
 - **trascina** per cambiare l'ordine
 - **lascialo sopra un altro** per creare una cartella
