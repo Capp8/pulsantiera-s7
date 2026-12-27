@@ -19,12 +19,11 @@ function bottone(classe, testo, azione, segno) {
   return b;
 }
 
-/* Quando non c'è niente da mostrare: che cosa comparirà qui e, se serve, il pulsante per cominciare. */
-function vuoto(segno, testo, azione) {
+/* Quando non c'è niente da mostrare: che cosa comparirà qui. */
+function vuoto(segno, testo) {
   const v = crea('div', 'vuota');
   v.appendChild(creaSegno(segno));
   v.appendChild(crea('p', '', testo));
-  if (azione) v.appendChild(azione);
   return v;
 }
 

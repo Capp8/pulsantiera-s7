@@ -152,7 +152,7 @@ img.icona { border-radius: 0; }
   .tasto > .icona.mini .icona svg { width: 14px; height: 14px; }
 }
 .tasto.capofila { grid-column-start: 1; }
-.griglia.guidata, .guidata .tasto { touch-action: none; }
+.griglia.guidata, .guidata .tasto, .guidata .aggiungi { touch-action: none; }
 .griglia.guidata { overflow-y: hidden; }
 .scritte { position: absolute; right: 12px; bottom: 11px; left: 14px; }
 .nome {
@@ -191,13 +191,23 @@ img.icona { border-radius: 0; }
 .icona.mini img.icona { padding: 0; border-radius: 0; }
 .icona.mini .icona svg { width: 11px; height: 11px; }
 
-.aggiungi { display: none; border: 2px dashed var(--bordo); border-radius: var(--tondo-scheda); color: var(--testo); font-weight: 500; }
-.aggiungi .segno { width: 26px; margin: 0 auto 4px; color: var(--accento); }
+/* In fondo ai tasti e fatta come loro: icona in alto, nome in basso. */
+.aggiungi {
+  position: relative; min-width: 0; overflow: hidden; text-align: left; font-weight: 500;
+  border-radius: var(--tondo-scheda); background: var(--piano);
+  touch-action: pan-y; transition: transform var(--rapido), background-color var(--rapido);
+}
+.aggiungi:active { transform: scale(.97); background-color: var(--alto); }
+.aggiungi .segno { position: absolute; top: 14px; left: 14px; width: 48px; height: 48px; padding: 11px; border-radius: 14px; background: var(--accento-tenue); color: var(--accento); }
 .aggiungi .segno svg { width: 26px; height: 26px; }
+.aggiungi .scritte { line-height: 19px; }
+@media (orientation: landscape) {
+  .aggiungi .segno { width: 54px; height: 54px; border-radius: 16px; }
+  .aggiungi .segno svg { width: 32px; height: 32px; }
+}
 
 /* --- Modifica --- */
 
-.modifica .aggiungi { display: block; }
 #azioni-modifica { display: flex; align-items: center; margin-right: -4px; }
 #azioni-modifica .tondo { margin-right: 8px; }
 .modifica .tasto { border-color: var(--bordo); }
@@ -365,8 +375,6 @@ input[type=range]::-webkit-slider-thumb {
 .vuota { grid-column: 1 / -1; max-width: 360px; margin: 0 auto; padding: 20px 16px; text-align: center; color: var(--tenue); line-height: 22px; }
 .vuota .segno { width: 56px; height: 56px; margin: 0 auto 12px; padding: 14px; border-radius: 50%; background: var(--piano); }
 .vuota .segno svg { width: 28px; height: 28px; }
-.vuota .piccolo { margin-top: 16px; }
-.modifica .vuota .piccolo { display: none; } /* c'è già la piastrella "Aggiungi" */
 .griglia.senza-tasti { grid-auto-rows: auto; align-content: start; }
 .senza-tasti .aggiungi { height: 108px; }
 

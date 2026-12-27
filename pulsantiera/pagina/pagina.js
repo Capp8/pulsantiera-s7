@@ -123,10 +123,23 @@ function mostra(tasto, t) {
     : [TESTI[t.stato], t.dettaglio].filter(Boolean).join(' · ');
 }
 
+/* L'ultima piastrella di ogni griglia, grande come le altre: apre lo stesso foglio anche senza la modifica. */
+function creaAggiungi() {
+  const nuovo = crea('button', 'aggiungi');
+  nuovo.appendChild(creaSegno('piu'));
+  nuovo.appendChild(crea('span', 'scritte', 'Aggiungi'));
+  nuovo.addEventListener('pointerdown', () => { nuovo.dataset.tenuto = ''; });
+  nuovo.addEventListener('click', () => {
+    if (nuovo.dataset.tenuto) return; // il dito ha solo fermato la lista
+    vibra();
+    foglioNuovo();
+  });
+  return nuovo;
+}
+
 function riempiGriglia(elemento, tasti) {
   tasti.forEach((t) => elemento.appendChild(creaTasto(t)));
-  const nuovo = bottone('aggiungi', 'Aggiungi', () => { vibra(); foglioNuovo(); }, 'piu');
-  elemento.appendChild(nuovo);
+  if (tasti.length < MASSIMO) elemento.appendChild(creaAggiungi());
   elemento.elenco = tasti;
   preparaLista(elemento);
 }
@@ -134,6 +147,10 @@ function riempiGriglia(elemento, tasti) {
 /* --- Scorrimento della lista --- */
 
 const SCHERMATA = 8; // tasti visibili insieme, sia in verticale sia in orizzontale
+const MASSIMO = 24; // tasti in una pagina o in una cartella, come nel PC
+
+/* Le piastrelle della griglia, senza copie: i tasti e, finché c'è posto, "Aggiungi". */
+const quante = (g) => g.elenco.length + (g.elenco.length < MASSIMO ? 1 : 0);
 
 /* Distanza in pixel fra due tasti della lista, contati dall'inizio. */
 function distanza(g, tasto) {
@@ -151,8 +168,8 @@ function preparaLista(g) {
   if (scatto && scatto.g === g) scatto = null;
   g.querySelectorAll('.copia, .segnaposto').forEach((c) => c.remove());
   // La riga dopo sporge: si vede che continua. A schermate lo dicono i punti a lato.
-  g.classList.toggle('lunga', opzioni.lista !== 'schermate' && g.elenco.length > SCHERMATA);
-  const lunga = modifica.attiva ? 0 : g.elenco.length;
+  g.classList.toggle('lunga', opzioni.lista !== 'schermate' && quante(g) > SCHERMATA);
+  const lunga = modifica.attiva ? 0 : quante(g);
   const infinita = opzioni.lista === 'infinita' && lunga >= SCHERMATA;
   g.classList.toggle('infinita', infinita);
   const aSchermate = opzioni.lista === 'schermate' && lunga > SCHERMATA;
@@ -160,7 +177,7 @@ function preparaLista(g) {
   g.classList.toggle('guidata', infinita || aSchermate);
   if (aSchermate) {
     // Anche l'ultima schermata è intera, così ogni scatto è lungo uguale.
-    for (let i = g.elenco.length; i % SCHERMATA; i++) g.appendChild(crea('div', 'segnaposto'));
+    for (let i = lunga; i % SCHERMATA; i++) g.appendChild(crea('div', 'segnaposto'));
     fissaSchermata(g, eraFerma ? g.schermata : Math.round(g.scrollTop / (altaSchermata(g) || 1)));
   } else if (eraFerma) g.style.transform = '';
   if (!infinita) return;
@@ -170,6 +187,15 @@ function preparaLista(g) {
     if (!i) copia.classList.add('capofila');
     g.appendChild(copia);
   });
+  if (lunga > g.elenco.length) g.appendChild(creaAggiungi()).classList.add('copia');
+}
+
+/* Porta in vista l'ultimo tasto, quello appena creato. */
+function mostraUltimo(g) {
+  const ultimo = g.elenco.length - 1;
+  if (g.classList.contains('schermate')) fissaSchermata(g, Math.floor(ultimo / SCHERMATA));
+  else if (g.classList.contains('infinita')) portaLista(g, distanza(g, g.querySelectorAll('.tasto')[ultimo]));
+  else g.scrollTop = g.scrollHeight;
 }
 
 function portaLista(g, y) {
@@ -205,8 +231,8 @@ let scatto = null; // {g, resto}: la molla in corso, e quanto manca all'arrivo
 const MOLLA = 0.02; // rigidità, in radianti al millisecondo
 const FRENO = 0.8; // sotto 1 supera di poco l'arrivo e torna
 
-const altaSchermata = (g) => distanza(g, g.querySelectorAll('.tasto')[SCHERMATA]);
-const ultimaSchermata = (g) => Math.ceil(g.elenco.length / SCHERMATA) - 1;
+const altaSchermata = (g) => distanza(g, g.querySelectorAll('.tasto, .aggiungi')[SCHERMATA]);
+const ultimaSchermata = (g) => Math.ceil(quante(g) / SCHERMATA) - 1;
 
 function portaSchermata(g, y) {
   const dentro = Math.max(0, Math.min(y, ultimaSchermata(g) * altaSchermata(g)));
@@ -309,8 +335,7 @@ function apriCartella(id) {
   zona.appendChild(capo);
   zona.appendChild(g);
   if (!cartella.tasti.length) {
-    g.insertBefore(vuoto('cartella', 'Cartella vuota. Aggiungi un pulsante, oppure trascinane uno sulla cartella dalla pagina.',
-      bottone('piccolo primario', 'Aggiungi', () => { vibra(); foglioNuovo(); })), g.firstChild);
+    g.insertBefore(vuoto('cartella', 'Cartella vuota. Aggiungi un pulsante, oppure trascinane uno sulla cartella dalla pagina.'), g.firstChild);
     g.classList.add('senza-tasti');
   }
   zona.hidden = false;
@@ -829,7 +854,7 @@ function creaPagine(m) {
   if (cartella || unita) apriCartella(unita || cartella);
   else if (griglia() && griglia().classList.contains('schermate')) fissaSchermata(griglia(), schermata);
   else if (pagine.children[vista.attuale]) pagine.children[vista.attuale].scrollTop = scorrimento;
-  if (modifica.creato && griglia()) griglia().scrollTop = griglia().scrollHeight;
+  if (modifica.creato && griglia()) mostraUltimo(griglia());
   modifica.creato = false;
   segnaPunti();
   if (vista.ordine) vista.ordine();
@@ -847,11 +872,11 @@ function inizioGesto(e) {
   if (corre) { // il dito ferma la lista che corre: non è un tocco sul tasto che passava
     cancelAnimationFrame(inerzia);
     corre = false;
-    const tasto = e.target.closest('.tasto');
+    const tasto = e.target.closest('.tasto, .aggiungi');
     if (tasto) tasto.dataset.tenuto = 'si';
   }
   if (scatto && Math.abs(scatto.resto) > 30) { // idem, se non è quasi arrivata
-    const tasto = e.target.closest('.tasto');
+    const tasto = e.target.closest('.tasto, .aggiungi');
     if (tasto) tasto.dataset.tenuto = 'si';
   }
   const nogesti = e.target.closest('.nogesti');

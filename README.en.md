@@ -261,7 +261,7 @@ You will find it in the menu bar. `./avvio_automatico.sh --togli` turns automati
 - **drag** to change the order
 - **drop it onto another one** to create a folder
 - **✕** to delete, with a confirmation
-- **+** to add an app, a website, a ready-made action, a shortcut or a folder
+- **+** to add an app, a website, a ready-made action, a shortcut or a folder; it is always there after the last button, even without pressing and holding
 
 **The entries in the bar.** The bar shows four entries, plus **Altro** ("More") with all the others. To choose which ones:
 

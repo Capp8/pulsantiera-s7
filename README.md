@@ -259,7 +259,7 @@ La trovi nella barra dei menu. `./avvio_automatico.sh --togli` toglie l'avvio au
 - **trascina** per cambiare l'ordine
 - **lascialo sopra un altro** per creare una cartella
 - **✕** per eliminare, con conferma
-- **+** per aggiungere un programma, un sito, un'azione pronta, una scorciatoia o una cartella
+- **+** per aggiungere un programma, un sito, un'azione pronta, una scorciatoia o una cartella; è sempre in fondo ai pulsanti, anche senza tenere premuto
 
 **Le voci della barra.** La barra mostra quattro voci, più **Altro** con tutte le restanti. Per scegliere quali:
 
