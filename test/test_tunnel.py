@@ -105,7 +105,7 @@ def test_a_schermo_spento_i_canali_si_controllano_di_rado():
             for riposo, attesa in ((True, 60), (False, 4)):
                 ponte.riposa(riposo)
                 prese = [s.get_extra_info("socket") for s in ponte._aperti]
-                assert {p.getsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE) for p in prese} == {attesa}
+                assert {p.getsockopt(socket.IPPROTO_TCP, tunnel.SILENZIO) for p in prese} == {attesa}
         finally:
             ponte.usa(None)
             telefono.close()

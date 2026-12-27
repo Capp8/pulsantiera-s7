@@ -18,6 +18,7 @@ from pycaw.utils import AudioUtilities
 
 from . import loghi, windows
 from .com import nel_thread_com
+from .loghi_windows import nome_qui
 
 SESSIONE_SCADUTA = 2
 _version = ctypes.WinDLL("version")
@@ -66,7 +67,7 @@ def _nome_uscita(dispositivo) -> str:
 def _nome_programma(percorso: str) -> str:
     """La descrizione scritta nell'eseguibile ("Google Chrome"), o il nome del file."""
     if percorso not in _nomi_programmi and percorso.startswith("shell:"):
-        _nomi_programmi[percorso] = loghi.nome_qui(percorso)
+        _nomi_programmi[percorso] = nome_qui(percorso)
     if percorso not in _nomi_programmi:
         nome = ""
         misura = _version.GetFileVersionInfoSizeW(percorso, None)

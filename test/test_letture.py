@@ -1,11 +1,14 @@
 import re
 import struct
+import subprocess
 
 import pytest
 
-from pulsantiera import server, temperature
+from pulsantiera import MAC, server
 from pulsantiera import telefono as modulo
 from pulsantiera.configurazione import ICONE, TIPI, ErroreConfig, carica
+from pulsantiera.letture import scheda
+from pulsantiera.piattaforma import temperature
 from pulsantiera.telefono import Telefono
 
 
@@ -19,12 +22,10 @@ def core_temp(gradi, massimo=95, fahrenheit=0, distanza=0) -> bytes:
     return bytes(dati)
 
 
-@pytest.mark.parametrize(
-    "dati",
-    [core_temp([50, 60]), core_temp([122, 140], fahrenheit=1), core_temp([45, 35], distanza=1)],
-)
+@pytest.mark.skipif(MAC, reason="Core Temp c'è solo per Windows")
+@pytest.mark.parametrize("dati", [([50, 60],), ([122, 140], 95, 1), ([45, 35], 95, 0, 1)])
 def test_core_temp_sempre_in_celsius(dati):
-    nome, gradi = temperature.leggi_core_temp(dati)
+    nome, gradi = temperature.leggi_core_temp(core_temp(*dati))
     assert nome == "CPU prova"
     assert gradi == pytest.approx([50, 60])
 
@@ -34,7 +35,7 @@ def test_core_temp_sempre_in_celsius(dati):
     [(None, "assente"), (69.4, "normale"), (70, "caldo"), (85, "critico")],
 )
 def test_soglie(gradi, stato):
-    assert temperature.scheda("x", "cpu", gradi)["stato"] == stato
+    assert scheda("x", "cpu", gradi)["stato"] == stato
 
 
 def test_icone_uguali_fra_pagina_e_configurazione():
@@ -99,9 +100,14 @@ def telefono(tmp_path, monkeypatch):
         elif "broadcast" in scritto:
             return t.esito
         elif "addr" in argomenti:
-            return "    inet 10.0.0.5/24 brd 10.0.0.255"
+            return (
+                "    inet 127.0.0.1/8 scope host lo\n"
+                "    inet 100.70.1.2/29 brd 100.70.1.7 scope global rmnet_data0\n"
+                f"    inet 10.0.0.5/24 brd 10.0.0.255 scope global {t.rete}\n"
+            )
         return ""
 
+    t.rete = "wlan0"
     t.esito = "Broadcast completed: result=1"
     t._adb = adb
     t.quando_cambia(t.scelti.append)
@@ -134,3 +140,25 @@ def test_senza_wifi_o_senza_app_non_ci_si_collega(telefono):
     telefono.cavi = set()
     telefono._collega()
     assert telefono.scelti == [("127.0.0.1", 6000), None]
+
+
+def test_un_telefono_severo_si_abbina_lo_stesso(telefono):
+    """Xiaomi e simili vietano ad adb i tasti simulati; altri chiamano il Wi-Fi wlan1."""
+    adb, telefono.rete = telefono._adb, "wlan1"
+
+    def severo(*argomenti, **opzioni):
+        if "input" in argomenti or "dumpsys" in argomenti:
+            raise subprocess.SubprocessError("SecurityException: INJECT_EVENTS")
+        return adb(*argomenti, **opzioni)
+
+    telefono._adb = severo
+    telefono._collega()
+    assert telefono.via == "cavo" and telefono.ip() == "10.0.0.5"
+
+
+def test_adb_si_trova_anche_fuori_dal_path(monkeypatch, tmp_path):
+    monkeypatch.setattr(modulo.shutil, "which", lambda _: None)
+    monkeypatch.setattr(modulo, "ADB_DI_ANDROID_STUDIO", str(tmp_path / "adb"))
+    assert modulo.trova_adb() is None
+    (tmp_path / "adb").touch()
+    assert modulo.trova_adb() == str(tmp_path / "adb")

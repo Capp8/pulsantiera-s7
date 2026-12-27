@@ -80,6 +80,8 @@ var SEGNI = {
   su: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   giu: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   win: '<path d="M4 6.3 11 5.3v6.2H4zM13 5l7-1v7.5h-7zM4 13h7v6.2l-7-1zM13 13h7v7.5l-7-1z" fill="currentColor" stroke="none"/>',
+  comando: '<path d="M9 9V6.5A2.5 2.5 0 1 0 6.5 9H9h6h2.5A2.5 2.5 0 1 0 15 6.5V9v6v2.5a2.5 2.5 0 1 0 2.5-2.5H15H9H6.5A2.5 2.5 0 1 0 9 17.5V15z"/>',
+  opzione: '<path d="M3.5 6.5h5l7 11h5M14 6.5h6.5"/>',
   muto: '<path d="M11 5 6.5 8.5H3v7h3.5L11 19z"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/>',
   matita: '<path d="m4 20 1-4.5L16 4.5l3.5 3.5L8.5 19z"/>',
   cestino: '<path d="M4 6.5h16M9 6.5V4h6v2.5M6.5 6.5l1 13.5h9l1-13.5M10 10.5v6M14 10.5v6"/>',

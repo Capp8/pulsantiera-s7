@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img alt="Windows 11" src="https://img.shields.io/badge/PC-Windows%2011-4c8dff">
+  <img alt="Windows 11 o macOS" src="https://img.shields.io/badge/PC-Windows%2011%20%7C%20macOS-4c8dff">
   <img alt="Android 8 o successivo" src="https://img.shields.io/badge/Telefono-Android%208%2B-3ddc84">
   <img alt="Collegamento via cavo o Wi-Fi" src="https://img.shields.io/badge/Collegamento-USB%20%7C%20Wi--Fi-8b5cf6">
   <img alt="Traffico cifrato con AES-256" src="https://img.shields.io/badge/Cifratura-AES--256-22c55e">
@@ -63,7 +63,7 @@ Niente account, niente cloud e niente pubblicità: telefono e PC si parlano dire
 | **Schermi del PC** | Il telefono duplica un monitor del PC, o diventa uno schermo aggiuntivo, e lo comandi con le dita ([come si usa](#schermi-del-pc-sul-telefono)) |
 | **Guida** | Undici guide passo per passo e le risposte alle domande frequenti, sul telefono: **Altro → Guida** |
 | **Barra** | Decidi tu quali voci tenere sempre a portata di dito e quali mettere in **Altro** |
-| **Aspetto** | Verticale, orizzontale o automatico, colore a scelta, sfondo nero per schermi AMOLED |
+| **Aspetto** | Verticale, orizzontale (in tutti e due i versi) o automatico, colore a scelta, sfondo nero per schermi AMOLED |
 
 <table>
   <tr>
@@ -102,11 +102,11 @@ Prese da un Galaxy S7 vero, con dati di esempio.
 
 ### Cosa serve
 
-- un PC con **Windows 11**
-- un telefono con **Android 8 o successivo**
+- un PC con **Windows 11** o un **Mac** ([istruzioni per Mac](#su-mac))
+- un telefono con **Android 8 o successivo**, di qualsiasi marca
 - un **cavo USB** che trasmetta anche i dati, non solo la corrente
 
-È provata su Windows 11 con un Galaxy S7 (Android 8). Su altri telefoni recenti e su Windows 10 dovrebbe andare, ma non è stata provata.
+È provata su Windows 11 con un Galaxy S7 (Android 8), e su un Mac Apple Silicon (macOS 27) con un Galaxy S10 (Android 12) e telefoni simulati (Android 14 e 16). Su Windows 10 dovrebbe andare, ma non è stata provata.
 
 ### 1. Prepara il PC
 
@@ -138,8 +138,8 @@ cd C:\Pulsantiera
 
 ### 2. Prepara il telefono
 
-1. Apri **Impostazioni → Info sul telefono → Informazioni software** e tocca sette volte **Numero build**: compaiono le *Opzioni sviluppatore*.
-2. In **Impostazioni → Opzioni sviluppatore** accendi **Debug USB**.
+1. Apri **Impostazioni → Info sul telefono → Informazioni software** e tocca sette volte **Numero build**: compaiono le *Opzioni sviluppatore*. Su alcune marche la voce è direttamente in **Info sul telefono**, o si chiama **Versione del sistema operativo**.
+2. In **Impostazioni → Opzioni sviluppatore** accendi **Debug USB**. Se non le trovi, cerca «sviluppatore» nelle Impostazioni. Sui telefoni Xiaomi accendi anche **Installa tramite USB**.
 3. Collega il cavo al PC e sul telefono accetta **Consentire debug USB?**, spuntando *Consenti sempre da questo computer*.
 
 Controlla che il PC lo veda:
@@ -204,6 +204,49 @@ git pull
 
 Poi chiudi la pulsantiera dall'icona vicino all'orologio, ripeti il comando `adb install` del punto 3 con il cavo collegato e riavviala con quello del punto 5. I tuoi pulsanti restano al loro posto.
 
+### Su Mac
+
+Serve **macOS 14 o successivo**. Il telefono si prepara come al [punto 2](#2-prepara-il-telefono); il resto si fa dal **Terminale**, con [Homebrew](https://brew.sh/it/) per gli strumenti:
+
+```sh
+brew install uv
+brew install --cask android-platform-tools
+git clone https://github.com/Capp8/pulsantiera-s7.git ~/Pulsantiera
+cd ~/Pulsantiera
+```
+
+Con il telefono collegato al cavo, installa l'app e avvia la pulsantiera:
+
+```sh
+adb install -r app/Pulsantiera.apk
+uv run python -m pulsantiera
+```
+
+Per farla partire insieme al Mac chiudila con `Ctrl+C`, poi:
+
+```sh
+./avvio_automatico.sh
+```
+
+La trovi nella barra dei menu. `./avvio_automatico.sh --togli` toglie l'avvio automatico. Per aggiornare: `git pull`, di nuovo `adb install` e di nuovo `./avvio_automatico.sh`.
+
+**I permessi.** macOS li chiede la prima volta che servono. Si danno in **Impostazioni di Sistema → Privacy e sicurezza**, al Terminale se la avvii da lì, a **python** quando parte da sola. Dopo averli dati riavvia la pulsantiera.
+
+| Permesso | A cosa serve |
+|---|---|
+| **Accessibilità** | Mouse, tastiera e scorciatoie |
+| **Registrazione schermo** | Duplicare un monitor sul telefono |
+| **Automazione** | Vedere le schede di Chrome, spegnere e riavviare il Mac |
+
+**Che cosa cambia rispetto a Windows.**
+
+- Le scorciatoie si scrivono con `cmd`, `alt` (Opzione), `ctrl` e `shift`: `cmd+shift+4`. I programmi si indicano per nome: `programma: "Safari"`. Gli esempi sono in `config.esempio.mac.yaml`.
+- **Volumi** mostra le uscite audio e il microfono: macOS non lascia regolare i singoli programmi.
+- Le temperature arrivano dai sensori del Mac, senza altri programmi. Cambiano da un modello all'altro.
+- Sul monitor duplicato un dito fa da mouse, tenuto fermo fa il clic destro, due dita scorrono.
+- Mancano lo **Schermo aggiuntivo** e l'interruttore della telecamera.
+- **Accendi il PC** sveglia il Mac dallo stop, non da spento.
+
 ---
 
 ## 🎨 Personalizzare
@@ -227,7 +270,7 @@ Per esempio, se usi più i volumi del mouse, trascina **Volumi** su **Mouse**: V
 
 ### Dal PC
 
-Tutto sta in `config.yaml`, anche l'ordine delle voci: le prime quattro pagine del file sono quelle nella barra. Il file nasce al primo avvio copiando `config.esempio.yaml`. Si apre anche dall'icona vicino all'orologio, con **Modifica i tasti**. Appena salvi, il telefono si aggiorna.
+Tutto sta in `config.yaml`, anche l'ordine delle voci: le prime quattro pagine del file sono quelle nella barra. Il file nasce al primo avvio copiando `config.esempio.yaml` (su Mac `config.esempio.mac.yaml`). Si apre anche dall'icona vicino all'orologio, con **Modifica i tasti**. Appena salvi, il telefono si aggiorna.
 
 ```yaml
 - id: musica
@@ -250,6 +293,8 @@ Tutto sta in `config.yaml`, anche l'ordine delle voci: le prime quattro pagine d
 I pulsanti con un `comando` libero si possono scrivere **solo qui**: dal telefono non si possono creare.
 
 ### Temperature e watt
+
+Su Windows (il [Mac](#su-mac) usa i suoi sensori):
 
 | Dato | Da dove arriva |
 |---|---|
@@ -382,7 +427,7 @@ flowchart TB
   A["Pagina dell'app"] -- "lasciapassare segreto,<br>nuovo a ogni avvio" --> B["Ponte<br>nell'app"]
   B == "AES-256-GCM<br>cavo o Wi-Fi" ==> C["Tunnel<br>sul PC"]
   C -- "solo dentro il PC<br>127.0.0.1" --> D["Pulsantiera"]
-  D --> E["Windows"]
+  D --> E["Windows<br>o macOS"]
 ```
 
 - **Nessuna porta aperta sul PC.** Il programma ascolta solo su `127.0.0.1`. È sempre il PC a chiamare il telefono.
@@ -411,7 +456,8 @@ Le trovi anche sul telefono, in **Altro → Guida → Domande frequenti**, e sul
 | `unauthorized` in `adb devices` | Accetta la domanda sullo schermo del telefono |
 | Via Wi-Fi non si collega | Ricollega il cavo per trenta secondi: l'indirizzo del telefono potrebbe essere cambiato |
 | «Finestra di amministratore» | Windows non accetta clic e tasti simulati nelle finestre avviate come amministratore |
-| Scorciatoie che non fanno nulla | Avvia con `uv run --isolated`: da certi dischi Windows riduce i privilegi del programma |
+| Su Mac, clic e tasti che non fanno nulla | Dai il permesso **Accessibilità** ([come si fa](#su-mac)) e riavvia la pulsantiera |
+| Su Windows, scorciatoie che non fanno nulla | Avvia con `uv run --isolated`: da certi dischi Windows riduce i privilegi del programma |
 | In **Altro** non ci sono gli schermi del PC | Serve l'app 1.2 o una più recente: segui [Aggiornare](#aggiornare). Se ce l'hai già, controlla che in `config.yaml` non ci sia `schermi_pc: false` |
 | In **Altro** c'è **Duplica monitor** ma non **Schermo aggiuntivo** | Va [preparato una volta](#preparare-lo-schermo-aggiuntivo-una-volta-sola). Se l'hai già fatto, apri Virtual Driver Control e controlla che in alto ci sia **Driver online** |
 | Manca uno dei tuoi monitor | Premi `Win+P` e scegli **Estendi** |
@@ -437,7 +483,7 @@ Se le avevi permesso di spegnere lo schermo, sul telefono cerca **Amministratori
 adb uninstall it.pulsantiera.s7
 ```
 
-Poi cancella la cartella `C:\Pulsantiera`. Se avevi preparato lo schermo aggiuntivo, [togli anche il suo driver](#togliere-lo-schermo-aggiuntivo).
+Poi cancella la cartella `C:\Pulsantiera`. Su Mac il primo comando è `./avvio_automatico.sh --togli` e la cartella è `~/Pulsantiera`. Se avevi preparato lo schermo aggiuntivo, [togli anche il suo driver](#togliere-lo-schermo-aggiuntivo).
 
 ---
 
@@ -457,7 +503,7 @@ L'app, con **JDK 17** e **Android SDK 34**, dalla cartella `android`:
 
 | Cartella | Contenuto |
 |---|---|
-| `pulsantiera/` | Programma per il PC, in Python (FastAPI, WebSocket) |
+| `pulsantiera/` | Programma per il PC, in Python (FastAPI, WebSocket). `piattaforma.py` sceglie fra la parte per Windows e quella per Mac, nei file `*_mac.py` |
 | `pulsantiera/pagina/` | Interfaccia in HTML, CSS e JavaScript, senza framework |
 | `app/` | App per il telefono, già compilata |
 | `android/` | Sorgenti dell'app in Kotlin: schermo intero, ponte cifrato, schermi del PC, accensione e spegnimento dello schermo |

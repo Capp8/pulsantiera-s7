@@ -1,0 +1,141 @@
+# Pagine e tasti della pulsantiera. Al primo avvio questo file viene copiato in config.yaml:
+# modifica quello (o i tasti direttamente dal telefono), non questo.
+# Basta salvarlo: la pulsantiera si aggiorna da sola.
+# Se c'è un errore restano i tasti di prima e il motivo compare nel programma sul Mac.
+#
+# Una pagina è di tipo "tasti" (al massimo 24), "trackpad", "tastiera", "schede" (di Chrome),
+# "volumi", "temperature", "claude" o "impostazioni" (del telefono). Può avere anche lei un'icona.
+# Le prime quattro pagine stanno nella barra del telefono, le altre in "Altro": l'ordine si cambia
+# anche dal telefono, tenendo premuta una voce della barra.
+# Ogni tasto ha:
+#   id     unico in tutto il file, solo lettere, numeri, - e _
+#   nome   il testo sul tasto
+#   icona  facoltativa. Senza, un programma o un sito mostra il suo logo. Ci sono:
+#          telecamera, microfono, audio, play, annulla, taglia, copia, incolla, cattura, blocca,
+#          terminale, test, controllo, pacchetto, internet, attivita, avvia, cpu, gpu, disco,
+#          telefono, griglia, casa, strumenti, mouse, tastiera, schede, ram, indicatori,
+#          impostazioni, spegni, riavvia, sospendi, schermo, cartella, precedente, successivo,
+#          volume_giu, volume_su, ripeti, salva, cerca, stampa, note, cuore, stella, video,
+#          musica, foto, finestra, chiudi, posta, calendario, chat, codice, gioco, lavoro,
+#          duplica, schermo_aggiunto.
+# e una sola di queste azioni:
+#   programma: "Safari"          il nome o il percorso; se è già aperto viene davanti
+#   scorciatoia: "cmd+shift+s"   i tasti speciali sono cmd, alt (Opzione), ctrl e shift
+#   interruttore: microfono o audio
+#   sistema: spegni, riavvia, sospendi (chiedono conferma) o schermo (spegne il monitor)
+#   sito: "https://www.raiplay.it/"  si apre in Chrome, o torna alla scheda se è già aperta
+#   comando: "npm test"          con cartella: e timeout: (secondi) facoltativi
+#   tasti: [...]                 è una cartella: dentro ha altri tasti
+# Con mostra_esito: true il tasto resta verde quando riesce. Gli errori si vedono sempre.
+
+# true: quando stacchi il cavo il telefono resta collegato via Wi-Fi, se è sulla stessa rete del
+# Mac. Tutto viaggia cifrato. La prima volta serve il cavo, per scambiare la chiave.
+wifi: false
+
+# false: il telefono non può duplicare i monitor del Mac.
+schermi_pc: true
+
+pagine:
+  principale:
+    nome: Principale
+    icona: casa
+    tasti:
+      - id: microfono
+        nome: Microfono
+        interruttore: microfono
+      - id: audio
+        nome: Audio
+        interruttore: audio
+      - id: play
+        nome: Play / Pausa
+        icona: play
+        scorciatoia: play
+      - id: finder
+        nome: Finder
+        programma: /System/Library/CoreServices/Finder.app
+      - id: safari
+        nome: Safari
+        programma: Safari
+      - id: chrome
+        nome: Chrome
+        programma: Google Chrome
+      - id: raiplay
+        nome: RaiPlay
+        sito: https://www.raiplay.it/
+
+  mouse:
+    nome: Mouse
+    tipo: trackpad
+
+  tastiera:
+    nome: Tastiera
+    tipo: tastiera
+
+  chrome_schede:
+    nome: Schede di Chrome
+    tipo: schede
+
+  strumenti:
+    nome: Strumenti
+    icona: strumenti
+    tasti:
+      - id: terminale
+        nome: Terminale
+        programma: /System/Applications/Utilities/Terminal.app
+      - id: cattura
+        nome: Cattura
+        icona: cattura
+        scorciatoia: cmd+shift+5
+      - id: blocca
+        nome: Blocca Mac
+        icona: blocca
+        scorciatoia: ctrl+cmd+q
+      - id: annulla
+        nome: Annulla
+        icona: annulla
+        scorciatoia: cmd+z
+      - id: taglia
+        nome: Taglia
+        icona: taglia
+        scorciatoia: cmd+x
+      - id: copia
+        nome: Copia
+        icona: copia
+        scorciatoia: cmd+c
+      - id: incolla
+        nome: Incolla
+        icona: incolla
+        scorciatoia: cmd+v
+
+  volumi:
+    nome: Volumi
+    tipo: volumi
+
+  temperature:
+    nome: Monitor
+    tipo: temperature   # temperature, carichi, memoria e watt
+
+  sistema:
+    nome: Sistema
+    icona: spegni
+    tasti:
+      - id: attivita
+        nome: Monitoraggio Attività
+        icona: attivita
+        programma: /System/Applications/Utilities/Activity Monitor.app
+      - id: schermo
+        nome: Spegni monitor
+        sistema: schermo
+      - id: sospendi
+        nome: Sospendi
+        sistema: sospendi
+      - id: riavvia
+        nome: Riavvia
+        sistema: riavvia
+      - id: spegni
+        nome: Spegni Mac
+        sistema: spegni
+
+  impostazioni:
+    nome: Impostazioni
+    tipo: impostazioni

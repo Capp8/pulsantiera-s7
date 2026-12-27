@@ -12,9 +12,10 @@ import time
 from collections import deque
 from pathlib import Path
 
-from . import windows
+from . import MAC
+from .piattaforma import scrivania
 
-PROGRAMMA = "shell:AppsFolder\\Claude_pzs8sxrjxfjjc!Claude"
+PROGRAMMA = "Claude" if MAC else "shell:AppsFolder\\Claude_pzs8sxrjxfjjc!Claude"
 PROCESSO = "Claude.exe"
 INTESTAZIONE = "x-pulsantiera"
 ATTESE = (0, 30, 60, 300)  # secondi in cui una domanda resta sul telefono; 0 mai
@@ -148,4 +149,4 @@ class Claude:
 
 
 def apri() -> None:
-    windows.apri(PROGRAMMA, PROCESSO)
+    scrivania.apri(PROGRAMMA, PROCESSO)

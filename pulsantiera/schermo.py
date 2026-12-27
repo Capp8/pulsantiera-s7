@@ -15,9 +15,8 @@ from contextlib import suppress
 
 from fastapi import WebSocket, WebSocketDisconnect
 
-from . import schermo_virtuale
-from .h264 import Codificatore
-from .schermo_windows import Foto, monitor_collegati
+from . import MAC
+from .piattaforma import Codificatore, Foto, inietta, monitor_collegati, schermo_virtuale
 from .tocco import Tocco
 
 log = logging.getLogger("uvicorn.error")
@@ -73,14 +72,14 @@ class Sessione:
         self.ws = ws
         self.nome = nome
         self.riquadro = riquadro
-        self.tocco = Tocco(riquadro)
+        self.tocco = Tocco(riquadro, inietta)
         self.numero = self.preso = 0
         self.partenze: dict[int, float] = {}
         self.ritardi: list[float] = []
 
     async def manda(self) -> None:
         ciclo = asyncio.get_running_loop()
-        # Un thread solo: le foto e il codificatore di Windows restano sempre lì.
+        # Un thread solo: su Windows le foto e il codificatore restano sempre lì.
         with ThreadPoolExecutor(1) as esecutore:
             sorgente = await ciclo.run_in_executor(esecutore, Sorgente, self.riquadro)
             try:
@@ -190,6 +189,8 @@ async def _mostra(ws: WebSocket, nome: str) -> None:
                 # Sul telefono deve comparire il perché, non solo lo schermo che si chiude.
                 if isinstance(errore, Cambiato):
                     await _rifiuta(ws, "Gli schermi del PC sono cambiati: riapri quello che vuoi")
+                elif MAC and isinstance(errore, PermissionError):  # c'è scritto quale permesso dare
+                    await _rifiuta(ws, str(errore))
                 else:
                     await _rifiuta(ws, "Il PC non riesce a mandare lo schermo (è bloccato?)")
     finally:

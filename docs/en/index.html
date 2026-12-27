@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pulsantiera S7: your old phone controls the PC</title>
-<meta name="description" content="Turn an old Android phone into a touch control panel for your Windows PC: apps, volumes, mouse, keyboard, temperatures and an additional screen. Free for personal use.">
+<meta name="description" content="Turn an old Android phone into a touch control panel for your Windows PC or Mac: apps, volumes, mouse, keyboard, temperatures and an additional screen. Free for personal use.">
 <meta name="theme-color" content="#070a12">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Pulsantiera S7: your old phone controls the PC">
-<meta property="og:description" content="Turn an old Android phone into a touch control panel for your Windows PC: apps, volumes, mouse, keyboard, temperatures and an additional screen. Free for personal use.">
+<meta property="og:description" content="Turn an old Android phone into a touch control panel for your Windows PC or Mac: apps, volumes, mouse, keyboard, temperatures and an additional screen. Free for personal use.">
 <meta property="og:url" content="https://capp8.github.io/pulsantiera-s7/en/">
 <meta property="og:image" content="https://capp8.github.io/pulsantiera-s7/cover.jpg">
 <meta property="og:locale" content="en_US">
@@ -47,7 +47,7 @@
 <a class="tasto primo" href="#installazione">How to install it</a>
 <a class="tasto" href="https://github.com/Capp8/pulsantiera-s7/raw/main/app/Pulsantiera.apk">Download app 1.2</a>
 </div>
-<ul class="requisiti"><li>Windows 11</li><li>Android 8 or later</li><li>USB cable or Wi-Fi</li><li>Free for personal use</li></ul>
+<ul class="requisiti"><li>Windows 11 or macOS</li><li>Android 8 or later</li><li>USB cable or Wi-Fi</li><li>Free for personal use</li></ul>
 </div>
 <figure>
 <div class="telefono" data-nomi="{&quot;home&quot;: [&quot;Principale (“Main”)&quot;, &quot;Main page with eight buttons&quot;], &quot;mouse&quot;: [&quot;Mouse&quot;, &quot;The trackpad, with left, middle and right buttons&quot;], &quot;tastiera&quot;: [&quot;Tastiera (“Keyboard”)&quot;, &quot;Full keyboard with a field to type or dictate&quot;], &quot;schede&quot;: [&quot;Schede (“Tabs”)&quot;, &quot;The tabs open in Chrome&quot;], &quot;altro&quot;: [&quot;Altro (“More”)&quot;, &quot;The Altro sheet: the other pages and the PC screens&quot;], &quot;volumi&quot;: [&quot;Volumi (“Volumes”)&quot;, &quot;The PC volume and that of each app&quot;], &quot;monitor&quot;: [&quot;Monitor&quot;, &quot;Load, power draw and temperatures of the PC&quot;], &quot;guida&quot;: [&quot;Guida (“Guide”)&quot;, &quot;Guides and common questions in the app&quot;]}"><div class="schermo"><img src="../schermate/home.png" width="960" height="540" alt="Main page with eight buttons"></div></div>
@@ -153,10 +153,10 @@
 <section id="installazione">
 <div class="dentro">
 <h2>Installation</h2>
-<p class="intro">You only do this once. Copy the commands into PowerShell, one at a time.</p>
+<p class="intro">You only do this once. Copy the commands into PowerShell, one at a time. On a Mac? <a href="#su-mac">The instructions are here</a>.</p>
 <ul class="serve">
-<li>A PC with <b>Windows 11</b></li>
-<li>A phone with <b>Android 8 or later</b></li>
+<li>A PC with <b>Windows 11</b> or a <b>Mac</b></li>
+<li>A phone with <b>Android 8 or later</b>, of any brand</li>
 <li>A <b>USB cable</b> that also carries data</li>
 </ul>
 <ol class="passaggi">
@@ -173,8 +173,8 @@
 <li id="prepara-telefono">
 <h3>Set up the phone</h3>
 <ol>
-<li>Open <b>Settings → About phone → Software information</b> and tap <b>Build number</b> seven times: Developer options will appear.</li>
-<li>In <b>Settings → Developer options</b> turn on <b>USB debugging</b>.</li>
+<li>Open <b>Settings → About phone → Software information</b> and tap <b>Build number</b> seven times: Developer options will appear. On some brands the entry is directly in About phone, or is called OS version.</li>
+<li>In <b>Settings → Developer options</b> turn on <b>USB debugging</b>. On Xiaomi phones also turn on <b>Install via USB</b>.</li>
 <li>Connect the cable to the PC and, on the phone, accept <b>Allow USB debugging?</b>, ticking “Always allow from this computer”.</li>
 </ol>
 <p>Check that the PC can see it. You should see a line ending in <code>device</code>:</p>
@@ -205,6 +205,10 @@
 </li>
 </ol>
 <div class="righe">
+<details id="su-mac">
+<summary><span>Installing it on a Mac</span></summary>
+<div class="risposta"><p>You need <b>macOS 14 or later</b>, with <a href="https://brew.sh/">Homebrew</a>. In Terminal:</p><div class="comando"><pre><code>brew install uv</code></pre></div><div class="comando"><pre><code>brew install --cask android-platform-tools</code></pre></div><div class="comando"><pre><code>git clone https://github.com/Capp8/pulsantiera-s7.git ~/Pulsantiera</code></pre></div><div class="comando"><pre><code>cd ~/Pulsantiera</code></pre></div><p><a href="#prepara-telefono">Set up the phone</a> then, with the cable connected:</p><div class="comando"><pre><code>adb install -r app/Pulsantiera.apk</code></pre></div><div class="comando"><pre><code>uv run python -m pulsantiera</code></pre></div><p>To start it along with the Mac, close it with <code>Ctrl+C</code>, then:</p><div class="comando"><pre><code>./avvio_automatico.sh</code></pre></div><p>macOS asks for permissions the first time they are needed: <b>Accessibility</b> for mouse and keyboard, <b>Screen Recording</b> to mirror a monitor, <b>Automation</b> for Chrome's tabs. Restart Pulsantiera after granting them.</p><p>On a Mac there are no volumes for individual apps, no camera switch and no additional screen. The rest is in the <a href="https://github.com/Capp8/pulsantiera-s7/blob/main/README.en.md#on-a-mac">README</a>.</p></div>
+</details>
 <details id="aggiornamento">
 <summary><span>Updating to a new version</span></summary>
 <div class="risposta"><p>From the Pulsantiera folder:</p><div class="comando"><pre><code>git pull</code></pre></div><p>Close Pulsantiera from the icon near the clock then, with the cable connected, reinstall the app and start it again. Your buttons stay where they are.</p><div class="comando"><pre><code>adb install -r app\Pulsantiera.apk</code></pre></div><div class="comando"><pre><code>powershell -ExecutionPolicy Bypass -File .\avvio_automatico.ps1</code></pre></div></div>
@@ -310,11 +314,11 @@
 </details>
 <details>
 <summary><span>Does it work with my phone?</span></summary>
-<div class="risposta"><p>You need Android 8 or later. It has been tested on a Galaxy S7: it should work on other recent phones, but that has not been tested. There is no iPhone version.</p></div>
+<div class="risposta"><p>You need Android 8 or later, on a phone of any brand. It has been tested on a Galaxy S7 and S10, and on emulated phones with Android 14 and 16. There is no iPhone version.</p></div>
 </details>
 <details>
 <summary><span>Does it work with my PC?</span></summary>
-<div class="risposta"><p>It is made for Windows 11. It should work on Windows 10, but that has not been tested. It does not run on Mac or Linux.</p></div>
+<div class="risposta"><p>It is made for Windows 11 and for <a href="#su-mac">Mac</a>. It should work on Windows 10, but that has not been tested. It does not run on Linux.</p></div>
 </details>
 <details>
 <summary><span>Do I have to use the cable?</span></summary>

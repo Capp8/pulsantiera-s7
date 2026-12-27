@@ -3,8 +3,9 @@ import io
 import pytest
 from PIL import Image
 
-from pulsantiera import modifiche, schede, siti
+from pulsantiera import MAC, modifiche, siti
 from pulsantiera.configurazione import ErroreConfig, da_testo
+from pulsantiera.piattaforma import schede
 
 
 @pytest.mark.parametrize("scritto, atteso", [
@@ -58,6 +59,8 @@ def test_tasto_creato_dal_telefono(tmp_path):
 @pytest.fixture
 def chrome(monkeypatch):
     """Due finestre finte: la prima mostra Google, la seconda un articolo su Paramount."""
+    if MAC:
+        pytest.skip("le schede del Mac si provano in test_mac.py")
     mondo = {"attiva": {1: "g", 2: "art"}, "aperti": [], "davanti": [],
              "barra": {"g": "google.com", "art": "giornale.it/paramount", "p": "paramountplus.com/it", "h": "altro.it/x"}}
     titoli = {"g": ("Google", 1), "p": ("Halo | Paramount+", 1), "h": ("Halo", 1), "art": ("Paramount taglia", 2)}

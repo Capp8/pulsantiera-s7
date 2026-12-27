@@ -19,25 +19,11 @@ from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import (
-    audio,
-    carichi,
-    claude,
-    interruttori,
-    loghi,
-    modifiche,
-    programmi,
-    schede,
-    schermo,
-    schermo_virtuale,
-    sistema,
-    siti,
-    temperature,
-    vassoio,
-    windows,
-)
+from . import MAC, claude, interruttori, loghi, modifiche, schermo, sistema, siti, vassoio
 from .azioni import Tasto, esegui
 from .configurazione import Config, ErroreConfig, carica
+from .letture import scheda
+from .piattaforma import audio, carichi, programmi, schede, schermo_virtuale, scrivania, temperature
 from .telecomando import Telecomando
 from .telefono import Telefono
 from .tunnel import Tunnel
@@ -64,6 +50,7 @@ POLITICA = (
     "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 )
 FILE_CONFIG = Path(__file__).parent.parent / "config.yaml"
+ESEMPIO = "config.esempio.mac.yaml" if MAC else "config.esempio.yaml"
 
 log = logging.getLogger("uvicorn.error")
 
@@ -172,9 +159,7 @@ async def aggiorna_temperature() -> None:
         righe = await asyncio.to_thread(temperature.leggi)
         if telefono.batteria:
             gradi, livello = telefono.batteria
-            righe.append(
-                temperature.scheda("S7", "telefono", gradi, f"batteria al {livello}%", 40, 45)
-            )
+            righe.append(scheda("Telefono", "telefono", gradi, f"batteria al {livello}%", 40, 45))
         gradi_cpu.extend(r["gradi"] for r in righe if r["icona"] == "cpu" and r["gradi"] is not None)
         await manda_lettura("temperature", righe)
         righe = await asyncio.to_thread(carichi.leggi)
@@ -375,6 +360,7 @@ def aspetto(tasto: Tasto) -> dict:
 def messaggio_pagine() -> dict:
     return {
         "tipo": "pagine",
+        "sistema": "macos" if MAC else "windows",
         "carichi": lettura("carichi"),
         "claude": assistente.stato(),
         "info": info,
@@ -462,7 +448,10 @@ async def manda_catalogo(ws: WebSocket) -> None:
     await ws.send_json(
         {
             "tipo": "catalogo",
-            "programmi": programmi.per_il_telefono(catalogo),
+            "programmi": [
+                {"id": id_, "nome": p["nome"], "logo": loghi.prenota(p["programma"])}
+                for id_, p in catalogo.items()
+            ],
             "pronte": [
                 {
                     "id": id_,
@@ -647,13 +636,10 @@ async def canale(ws: WebSocket) -> None:
 
 
 def avvia() -> None:
-    if windows.privilegio_basso():
-        log.warning(
-            "privilegio basso: scorciatoie e finestre non funzioneranno. "
-            "Avvia con: uv run --isolated python -m pulsantiera"
-        )
+    if scrivania.privilegio_basso():
+        log.warning(scrivania.SENZA_PRIVILEGIO)
     if not FILE_CONFIG.exists():  # primo avvio
-        shutil.copyfile(FILE_CONFIG.with_name("config.esempio.yaml"), FILE_CONFIG)
+        shutil.copyfile(FILE_CONFIG.with_name(ESEMPIO), FILE_CONFIG)
     try:
         carica(FILE_CONFIG)
     except ErroreConfig as errore:
@@ -677,8 +663,4 @@ def avvia() -> None:
     def esci() -> None:
         servizio.should_exit = True
 
-    icona = vassoio.mostra(ORIGINE, str(FILE_CONFIG), esci)
-    try:
-        servizio.run()
-    finally:
-        icona.stop()
+    vassoio.esegui(servizio.run, ORIGINE, str(FILE_CONFIG), esci)

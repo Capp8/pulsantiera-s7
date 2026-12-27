@@ -1,13 +1,12 @@
-"""Mouse e tastiera comandati dal telefono: controlla i messaggi e li passa a Windows."""
+"""Mouse e tastiera comandati dal telefono: controlla i messaggi e li passa al sistema."""
 
 import time
 
-from . import windows
+from .piattaforma import scrivania
 
 MASSIMO_PIXEL = 4000
 MASSIMO_TESTO = 5000
-MODIFICATORI = {"ctrl", "shift", "alt", "win"}
-AVVISO = "Finestra di amministratore: Windows non accetta clic e tasti dal telefono"
+MODIFICATORI = {"ctrl", "shift", "alt", "win"}  # su Mac "win" è il tasto Comando
 
 
 def _intero(valore) -> bool:
@@ -32,28 +31,28 @@ class Telecomando:
         # Windows scarta in silenzio l'input diretto a finestre con più privilegi.
         if controlla and time.monotonic() > self._prossimo_controllo:
             self._prossimo_controllo = time.monotonic() + 1
-            if windows.finestra_protetta():
+            if scrivania.finestra_protetta():
                 self._prossimo_controllo += 10
-                return AVVISO
+                return scrivania.AVVISO
         return None
 
     def _mouse(self, m: dict) -> bool:
         gesto, x, y, tasto = m["mouse"], m.get("x"), m.get("y"), m.get("tasto")
         if gesto in ("muovi", "rotella"):
             if _intero(x) and _intero(y):
-                (windows.muovi_mouse if gesto == "muovi" else windows.rotella)(x, y)
+                (scrivania.muovi_mouse if gesto == "muovi" else scrivania.rotella)(x, y)
             return False
-        if not isinstance(tasto, str) or tasto not in windows.TASTI_MOUSE:
+        if not isinstance(tasto, str) or tasto not in scrivania.TASTI_MOUSE:
             return False
         if gesto == "clic":
-            windows.tasto_mouse(tasto, True)
-            windows.tasto_mouse(tasto, False)
+            scrivania.tasto_mouse(tasto, True)
+            scrivania.tasto_mouse(tasto, False)
         elif gesto == "giu":
             self._giu.add(tasto)
-            windows.tasto_mouse(tasto, True)
+            scrivania.tasto_mouse(tasto, True)
         elif gesto == "su" and tasto in self._giu:
             self._giu.discard(tasto)
-            windows.tasto_mouse(tasto, False)
+            scrivania.tasto_mouse(tasto, False)
         else:
             return False
         return True
@@ -63,21 +62,21 @@ class Telecomando:
             return False
         if not all(isinstance(c, str) and c in MODIFICATORI for c in con):
             return False
-        codici = windows.codici_tasto(nome)
+        codici = scrivania.codici_tasto(nome)
         if codici is None:
             return False
-        prima = tuple(windows.TASTI_VIRTUALI[c] for c in con)
-        windows.premi_scorciatoia(prima + tuple(c for c in codici if c not in prima))
+        prima = tuple(scrivania.TASTI_VIRTUALI[c] for c in con)
+        scrivania.premi_scorciatoia(prima + tuple(c for c in codici if c not in prima))
         return True
 
     def _testo(self, testo) -> bool:
         if not isinstance(testo, str) or not 0 < len(testo) <= MASSIMO_TESTO:
             return False
-        windows.scrivi(testo)
+        scrivania.scrivi(testo)
         return True
 
     def rilascia(self) -> None:
         """Il telefono è sparito: nessun tasto del mouse deve restare premuto."""
         for tasto in self._giu:
-            windows.tasto_mouse(tasto, False)
+            scrivania.tasto_mouse(tasto, False)
         self._giu.clear()

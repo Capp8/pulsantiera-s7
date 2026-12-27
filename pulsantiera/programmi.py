@@ -5,7 +5,6 @@ import re
 
 import comtypes.client
 
-from . import loghi
 from .com import thread_com
 
 CARTELLA = "shell:AppsFolder\\"
@@ -31,10 +30,3 @@ def elenco() -> dict[str, dict]:
         processo = os.path.basename(percorso) if percorso.lower().endswith(".exe") else None
         trovati[id_] = {"nome": nome, "programma": CARTELLA + id_, "processo": processo}
     return dict(sorted(trovati.items(), key=lambda v: v[1]["nome"].casefold()))
-
-
-def per_il_telefono(programmi: dict[str, dict]) -> list[dict]:
-    return [
-        {"id": id_, "nome": p["nome"], "logo": loghi.prenota(p["programma"])}
-        for id_, p in programmi.items()
-    ]

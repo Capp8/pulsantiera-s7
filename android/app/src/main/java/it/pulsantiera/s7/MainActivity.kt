@@ -1,5 +1,6 @@
 package it.pulsantiera.s7
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.KeyguardManager
@@ -13,9 +14,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.BatteryManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -70,6 +73,7 @@ class MainActivity : Activity() {
     private var paginaRotta = false
     private var ultimaRisposta = SystemClock.elapsedRealtime()
     private var giaSpento = false
+    private var avvisoInAttesa: Pair<String, String>? = null
 
     private companion object {
         // Uno per tutta l'app: le porte restano sue anche se Android ricrea la finestra.
@@ -77,7 +81,8 @@ class MainActivity : Activity() {
     }
 
     private val orientamenti = listOf(
-        "Orizzontale" to ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
+        // Nei due versi, seguendo il telefono; i capovolti restano fermi.
+        "Orizzontale" to ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
         "Orizzontale capovolto" to ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE,
         "Verticale" to ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
         "Verticale capovolto" to ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT,
@@ -442,7 +447,17 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Da Android 13 serve il permesso: si chiede al primo avviso, che poi compare. */
     private fun mostraNotifica(titolo: String, testo: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            if (davanti) {
+                avvisoInAttesa = titolo to testo
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+            }
+            return
+        }
         val centro = getSystemService(NotificationManager::class.java)
         centro.createNotificationChannel(
             NotificationChannel(CANALE_AVVISI, "Avvisi di Claude", NotificationManager.IMPORTANCE_HIGH),
@@ -462,6 +477,13 @@ class MainActivity : Activity() {
                 .setTimeoutAfter(30 * 60_000L)
                 .build(),
         )
+    }
+
+    override fun onRequestPermissionsResult(quale: Int, permessi: Array<out String>, esiti: IntArray) {
+        super.onRequestPermissionsResult(quale, permessi, esiti)
+        val (titolo, testo) = avvisoInAttesa ?: return
+        avvisoInAttesa = null
+        if (esiti.firstOrNull() == PackageManager.PERMISSION_GRANTED) mostraNotifica(titolo, testo)
     }
 
     private fun orientamentoScelto() =
