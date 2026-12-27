@@ -18,7 +18,7 @@ const GUIDE = [
     titolo: 'Aggiungere, spostare e togliere i pulsanti', icona: 'griglia',
     passi: ['Tieni premuto un pulsante finché tutti cominciano a tremare.',
       'Trascinalo per spostarlo. Se lo lasci sopra un altro, nasce una cartella.',
-      'Tocca + per aggiungere un programma, un sito, un\'azione pronta, una scorciatoia o una cartella.',
+      'Tocca + in fondo ai pulsanti per aggiungere un programma, un sito, un\'azione pronta, una scorciatoia o una cartella. Per questo non serve tenere premuto.',
       'Tocca la ✕ per eliminarlo. Prima ti viene chiesta conferma.',
       'Quando hai finito tocca Fine.'],
     azione: ['Modifica i pulsanti', () => apriModifica(), () => indicePagina('tasti') >= 0]
