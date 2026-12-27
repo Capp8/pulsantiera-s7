@@ -553,6 +553,8 @@ select.campo { -webkit-appearance: none; appearance: none; }
 .linea-volume i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--accento); transition: width .1s linear; }
 .zitto .linea-volume i { background: var(--tenue); }
 @media (orientation: landscape) { #foglio.volume { flex-direction: row; } }
+.corpo-foglio > .grande.lingua { position: static; margin-top: 12px; box-shadow: none; }
+.lingua + .spiega { margin-top: 16px; }
 .conto { padding: 8px 0 20px; text-align: center; font-size: 72px; line-height: 80px; font-weight: 300; font-variant-numeric: tabular-nums; }
 
 .proposte { display: flex; flex-wrap: wrap; margin: 8px -4px 0; }

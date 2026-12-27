@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 
 from . import MAC
+from .lingua import tr
 
 log = logging.getLogger("uvicorn.error")
 
@@ -76,7 +77,7 @@ class Telefono(threading.Thread):
 
     def run(self) -> None:
         if not self.adb:
-            log.warning("adb non trovato: il telefono si collega solo via Wi-Fi")
+            log.warning(tr("adb non trovato: il telefono si collega solo via Wi-Fi", "adb not found: the phone can only connect over Wi-Fi"))
         ultimo = time.time()
         while not self._stop.is_set():
             if time.time() - ultimo > 60:  # il PC era in sospensione: si riparte da capo
@@ -142,7 +143,7 @@ class Telefono(threading.Thread):
                 stati[parti[0]] = parti[1].strip()
         for seriale, stato in stati.items():
             if stato == "unauthorized" and self._stati.get(seriale) != stato:
-                log.warning("telefono: conferma il debug USB sullo schermo del telefono")
+                log.warning(tr("telefono: conferma il debug USB sullo schermo del telefono", "phone: allow USB debugging on the phone's screen"))
         self._stati = stati
         return next((s for s, stato in stati.items() if stato == "device"), None)
 
@@ -156,7 +157,10 @@ class Telefono(threading.Thread):
         esito = self._adb("-s", seriale, "shell", scritto=messaggio)
         if "result=1" not in esito:
             if self._avvisato != seriale:
-                log.warning("telefono: installa l'app con adb install -r %s", Path("app/Pulsantiera.apk"))
+                log.warning(
+                    tr("telefono: installa l'app con adb install -r %s", "phone: install the app with adb install -r %s"),
+                    Path("app/Pulsantiera.apk"),
+                )
                 self._avvisato = seriale
             return False
         self._salva()
@@ -177,7 +181,7 @@ class Telefono(threading.Thread):
         if trovato and trovato[1] != self._ip:
             self._ip = trovato[1]
             self._salva()
-            log.info("telefono: Wi-Fi pronto, ora puoi staccare il cavo")
+            log.info(tr("telefono: Wi-Fi pronto, ora puoi staccare il cavo", "phone: Wi-Fi ready, you can now unplug the cable"))
 
     def _inoltro(self, seriale: str) -> int:
         """Porta locale di `adb forward` verso l'app, aperta se manca."""

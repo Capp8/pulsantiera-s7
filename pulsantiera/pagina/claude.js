@@ -6,15 +6,15 @@ const SEGNO_AVVISO = { permesso: 'blocca', finito: 'controllo', avviso: 'chat' }
 
 COSTRUISCI.claude = (pagina) => {
   const capo = crea('div', 'comandi');
-  capo.appendChild(bottone('largo', 'Apri Claude sul PC', () => { vibra(); manda({ claude: 'apri' }); }));
+  capo.appendChild(bottone('largo', tr('Apri Claude sul PC'), () => { vibra(); manda({ claude: 'apri' }); }));
   pagina.appendChild(capo);
   pagina.appendChild(crea('div', 'domanda-claude'));
   pagina.appendChild(crea('div', 'avvisi-claude'));
-  const attesa = gruppo(pagina, 'Domande di Claude');
-  scelta(attesa, 'Restano sul telefono per', [[0, 'Mai'], [30, '30 s'], [60, '1 min'], [300, '5 min']],
+  const attesa = gruppo(pagina, tr('Domande di Claude'));
+  scelta(attesa, tr('Restano sul telefono per'), [[0, tr('Mai')], [30, '30 s'], [60, '1 min'], [300, '5 min']],
     claude.attesa, (v) => manda({ claude: 'attesa', secondi: v }));
   attesa.appendChild(crea('p', 'spiega coda',
-    'Poi compaiono sul PC. I permessi si vedono qui ma si approvano solo in Claude.'));
+    tr('Poi compaiono sul PC. I permessi si vedono qui ma si approvano solo in Claude.')));
   disegnaClaude(pagina);
 };
 
@@ -30,7 +30,7 @@ function disegnaDomanda(zona) {
   zona.appendChild(crea('p', 'spiega', [d.titolo, d.progetto, d.ora].filter(Boolean).join(' · ')));
   const manda1 = () => {
     const testi = d.domande.map((q, i) => scritte[i].trim() || Array.from(risposte[i]).join(', '));
-    if (testi.some((t) => !t)) { avvisa('Rispondi a tutte le domande'); return; }
+    if (testi.some((t) => !t)) { avvisa(tr('Rispondi a tutte le domande')); return; }
     manda({ claude: 'rispondi', id: d.id, risposte: testi });
     vibra(30);
   };
@@ -56,8 +56,8 @@ function disegnaDomanda(zona) {
     });
     campo.type = 'text';
     campo.maxLength = 1000;
-    campo.placeholder = 'Oppure scrivi la risposta…';
-    campo.setAttribute('aria-label', 'Risposta libera');
+    campo.placeholder = tr('Oppure scrivi la risposta…');
+    campo.setAttribute('aria-label', tr('Risposta libera'));
     campo.addEventListener('input', () => {
       scritte[i] = campo.value;
       if (campo.value) { risposte[i].clear(); scelte.forEach((s) => s.b.classList.remove('scelto')); }
@@ -65,8 +65,8 @@ function disegnaDomanda(zona) {
     zona.appendChild(campo);
   });
   const riga = crea('div', 'bottoni');
-  riga.appendChild(bottone('grande', 'Rispondo dal PC', () => manda({ claude: 'rispondi', id: d.id })));
-  riga.appendChild(bottone('grande primario', 'Invia', manda1));
+  riga.appendChild(bottone('grande', tr('Rispondo dal PC'), () => manda({ claude: 'rispondi', id: d.id })));
+  riga.appendChild(bottone('grande primario', tr('Invia'), manda1));
   zona.appendChild(riga);
 }
 
@@ -87,7 +87,7 @@ function disegnaClaude(pagina) {
     zona.appendChild(riga1);
   });
   if (!claude.avvisi.length && !claude.domanda) {
-    zona.appendChild(vuoto('chat', 'Nessun avviso. Qui arrivano quando Claude finisce, ti aspetta o ti fa una domanda.'));
+    zona.appendChild(vuoto('chat', tr('Nessun avviso. Qui arrivano quando Claude finisce, ti aspetta o ti fa una domanda.')));
   }
 }
 

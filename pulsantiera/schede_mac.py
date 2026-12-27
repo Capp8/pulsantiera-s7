@@ -12,6 +12,7 @@ import threading
 from AppKit import NSWorkspace
 
 from . import mac, siti
+from .lingua import tr
 
 log = logging.getLogger("uvicorn.error")
 
@@ -72,9 +73,14 @@ def _chiedi(*argomenti: str) -> list:
         input=_SCRIPT, capture_output=True, text=True, timeout=30,
     )  # fmt: skip
     if NEGATO in esito.stderr:
-        raise OSError("Permetti di comandare Chrome in Impostazioni di Sistema, Privacy e sicurezza, Automazione")
+        raise OSError(
+            tr(
+                "Permetti di comandare Chrome in Impostazioni di Sistema, Privacy e sicurezza, Automazione",
+                "Allow controlling Chrome in System Settings, Privacy & Security, Automation",
+            )
+        )
     if esito.returncode:
-        raise OSError(esito.stderr.strip()[-200:] or "Chrome non risponde")
+        raise OSError(esito.stderr.strip()[-200:] or tr("Chrome non risponde", "Chrome is not responding"))
     return json.loads(esito.stdout)
 
 
@@ -86,7 +92,7 @@ def _righe(finestre: list[dict]) -> list[dict]:
             id_ = f"{f['id']}.{scheda}"
             note[id_] = indirizzo or ""
             righe.append({
-                "id": id_, "titolo": titolo or "Senza titolo", "finestra": numero,
+                "id": id_, "titolo": titolo or tr("Senza titolo", "Untitled"), "finestra": numero,
                 "attiva": i == f["attiva"], "suono": False,
             })  # fmt: skip
     _note.clear()

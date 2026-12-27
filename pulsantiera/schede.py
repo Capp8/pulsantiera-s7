@@ -14,6 +14,7 @@ import comtypes.client
 
 from . import siti, windows
 from .com import thread_com
+from .lingua import tr
 
 log = logging.getLogger("uvicorn.error")
 
@@ -72,7 +73,7 @@ def pulisci(titolo: str) -> tuple[str, bool]:
     """Titolo senza le note di Chrome, e se la scheda sta suonando."""
     titolo = NOTE.sub("", titolo)
     pulito = SUONO.sub("", titolo)
-    return pulito.strip() or "Senza titolo", pulito != titolo
+    return pulito.strip() or tr("Senza titolo", "Untitled"), pulito != titolo
 
 
 @_nel_thread

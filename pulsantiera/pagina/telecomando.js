@@ -228,9 +228,9 @@ function tastoMouse(tasto, nome, classe) {
 COSTRUISCI.trackpad = (pagina) => {
   const pad = creaPad();
   const guida = crea('div', 'guida');
-  [['1 dito', 'muove, tocca = clic'], ['2 dita', 'scorre, tocca = clic destro'],
-    ['3 dita', 'su finestre, giù desktop, lati cambia'], ['Tocca e trascina', 'sposta o seleziona'],
-    ['Dal bordo', 'cambia pagina']
+  [[tr('1 dito'), tr('muove, tocca = clic')], [tr('2 dita'), tr('scorre, tocca = clic destro')],
+    [tr('3 dita'), tr('su finestre, giù desktop, lati cambia')], [tr('Tocca e trascina'), tr('sposta o seleziona')],
+    [tr('Dal bordo'), tr('cambia pagina')]
   ].forEach(([gesto, cosa]) => {
     const riga = crea('p');
     riga.appendChild(crea('b', '', gesto));
@@ -239,9 +239,9 @@ COSTRUISCI.trackpad = (pagina) => {
   });
   pad.appendChild(guida);
   const tasti = crea('div', 'tasti-mouse nogesti');
-  tasti.appendChild(tastoMouse('sinistro', 'Sinistro'));
-  tasti.appendChild(tastoMouse('centrale', 'Centro', 'stretto'));
-  tasti.appendChild(tastoMouse('destro', 'Destro'));
+  tasti.appendChild(tastoMouse('sinistro', tr('Sinistro')));
+  tasti.appendChild(tastoMouse('centrale', tr('Centro'), 'stretto'));
+  tasti.appendChild(tastoMouse('destro', tr('Destro')));
   pagina.appendChild(pad);
   pagina.appendChild(tasti);
 };
@@ -250,11 +250,15 @@ COSTRUISCI.trackpad = (pagina) => {
 
 /* Un tasto è un carattere, oppure [nome per il PC, cosa mostrare, larghezza]. */
 const L = (testo) => testo.split('');
+/* Come sono scritti sulle tastiere vere. A parte, perché "Fine" è anche il pulsante che chiude la modifica. */
+const NOMI_TASTI = LINGUA === 'en'
+  ? { invio: 'Enter', canc: 'Del', home: 'Home', fine: 'End', stamp: 'PrtSc', maiusc: 'Shift' }
+  : { invio: 'Invio', canc: 'Canc', home: 'Inizio', fine: 'Fine', stamp: 'Stamp', maiusc: 'Maiusc' };
 const SHIFT = ['+shift', '^maiuscole', 1.5];
 const INDIETRO = ['backspace', '^cancella', 1.5];
 const MODIFICATORI = [['+ctrl', 'Ctrl'], ['+win', '^win'], ['+alt', 'Alt']];
 const MODIFICATORI_MAC = [['+ctrl', 'Ctrl'], ['+alt', '^opzione'], ['+win', '^comando']];
-const rigaAlta = () => [['esc', 'Esc'], ['tab', 'Tab']].concat(vista.mac ? MODIFICATORI_MAC : MODIFICATORI, [['canc', 'Canc'],
+const rigaAlta = () => [['esc', 'Esc'], ['tab', 'Tab']].concat(vista.mac ? MODIFICATORI_MAC : MODIFICATORI, [['canc', NOMI_TASTI.canc],
   ['sinistra', '^indietro'], ['su', '^su'], ['giu', '^giu'], ['destra', '^avanti']]);
 const STRATI = {
   abc: [L('1234567890'), L('qwertyuiop'), L('asdfghjkl\''), [SHIFT].concat(L('zxcvbnm'), [INDIETRO])],
@@ -262,8 +266,8 @@ const STRATI = {
   fn: [
     ['f1', 'f2', 'f3', 'f4', 'f5', 'f6'].map((f) => [f, f.toUpperCase()]),
     ['f7', 'f8', 'f9', 'f10', 'f11', 'f12'].map((f) => [f, f.toUpperCase()]),
-    [['home', 'Inizio'], ['fine', 'Fine'], ['pagsu', 'Pag ↑'], ['paggiu', 'Pag ↓'], ['ins', 'Ins'], ['stamp', 'Stamp']],
-    [SHIFT, ['precedente', '|◀'], ['play', '▶ ||'], ['successivo', '▶|'], ['muto', 'Muto'], INDIETRO]
+    [['home', NOMI_TASTI.home], ['fine', NOMI_TASTI.fine], ['pagsu', tr('Pag ↑')], ['paggiu', tr('Pag ↓')], ['ins', 'Ins'], ['stamp', NOMI_TASTI.stamp]],
+    [SHIFT, ['precedente', '|◀'], ['play', '▶ ||'], ['successivo', '▶|'], ['muto', tr('Muto')], INDIETRO]
   ]
 };
 const RIPETE = 420, OGNI = 45; // ms: tenendo premuto un tasto si ripete
@@ -318,7 +322,7 @@ function creaTastiera() {
     t.setAttribute('role', 'button');
     if (mostra[0] === '^' && mostra.length > 1) {
       t.appendChild(creaSegno(mostra.slice(1)));
-      t.setAttribute('aria-label', nome.replace('+', ''));
+      t.setAttribute('aria-label', tr(nome.replace('+', '')));
     } else {
       t.appendChild(crea('span', '', mostra));
     }
@@ -359,7 +363,7 @@ function creaTastiera() {
     const altri = { abc: [['=simboli', '!?#', 1.3], ['=fn', 'Fn', 1.1]],
       simboli: [['=abc', 'abc', 1.3], ['=fn', 'Fn', 1.1]],
       fn: [['=abc', 'abc', 1.3], ['=simboli', '!?#', 1.1]] };
-    const basso = altri[strato].concat([',', ['spazio', 'spazio', 3.6], '.', ['invio', '^invio', 1.8]]);
+    const basso = altri[strato].concat([',', ['spazio', tr('spazio'), 3.6], '.', ['invio', '^invio', 1.8]]);
     [rigaAlta()].concat(STRATI[strato], [basso]).forEach((righe) => {
       const riga = crea('div', 'r');
       righe.forEach((d) => riga.appendChild(crea1(d)));
@@ -377,11 +381,11 @@ COSTRUISCI.tastiera = (pagina) => {
   const riga = crea('form', 'scrivi nogesti');
   const campo = crea('input');
   campo.type = 'text';
-  campo.placeholder = 'Scrivi o detta un testo…';
+  campo.placeholder = tr('Scrivi o detta un testo…');
   campo.maxLength = 5000;
-  campo.setAttribute('aria-label', 'Testo da scrivere sul PC');
+  campo.setAttribute('aria-label', tr('Testo da scrivere sul PC'));
   campo.autocomplete = 'off';
-  const invia = bottone('piccolo', 'Invia', () => {});
+  const invia = bottone('piccolo', tr('Invia'), () => {});
   invia.type = 'submit';
   riga.appendChild(campo);
   riga.appendChild(invia);

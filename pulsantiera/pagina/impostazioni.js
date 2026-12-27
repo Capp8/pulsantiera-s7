@@ -123,13 +123,44 @@ function scelta(gruppo, nome, valori, attuale, scegli) {
   voce(gruppo, nome, s).classList.add('a-capo');
 }
 
+/* --- Lingua: vale per telefono e PC, perciò la salva il PC --- */
+
+const LINGUE = [['it', 'Italiano'], ['en', 'English']];
+let linguaChiesta = false;
+
+/* Il PC risponde mandando le pagine: se la lingua è un'altra, pagina.js ricarica tutto. */
+function scegliLingua(lingua) {
+  chiediModifica({ cosa: 'lingua', lingua: lingua });
+}
+
+/* Al primo avvio nessuno l'ha ancora scelta: prima la lingua del telefono. Chiuso senza scegliere, lo richiede la volta dopo. */
+function chiediLingua() {
+  if (linguaChiesta) return;
+  linguaChiesta = true;
+  const italiano = /^it/i.test(navigator.language);
+  apriPopup(italiano ? 'Scegli la lingua' : 'Choose your language', (corpo) => {
+    corpo.appendChild(crea('p', 'spiega', italiano ? 'Choose your language' : 'Scegli la lingua'));
+    (italiano ? LINGUE : LINGUE.slice().reverse()).forEach(([lingua, nome], i) => {
+      const b = bottone('grande lingua' + (i ? '' : ' primario'), nome, () => { vibra(); chiudiFoglio(); scegliLingua(lingua); });
+      b.lang = lingua;
+      corpo.appendChild(b);
+    });
+    corpo.appendChild(crea('p', 'spiega', italiano ? 'Puoi cambiarla in Impostazioni.' : 'You can change it in Settings.'));
+  });
+}
+
 COSTRUISCI.impostazioni = (pagina) => {
   const T = window.Telefono;
 
-  const aiuto = gruppo(pagina, 'Aiuto');
-  voce(aiuto, 'Guide e domande frequenti', bottone('piccolo', 'Apri', () => { vibra(); foglioGuida(); }));
+  const aiuto = gruppo(pagina, tr('Aiuto'));
+  voce(aiuto, tr('Guide e domande frequenti'), bottone('piccolo', tr('Apri'), () => { vibra(); foglioGuida(); }));
 
-  const aspetto = gruppo(pagina, 'Aspetto');
+  // Con un programma del PC più vecchio la lingua non si sceglie.
+  if (vista.lingua !== undefined) {
+    scelta(gruppo(pagina, 'Lingua · Language'), tr('Lingua dell\'app'), LINGUE, LINGUA, scegliLingua);
+  }
+
+  const aspetto = gruppo(pagina, tr('Aspetto'));
   const campioni = crea('div', 'campioni');
   Object.keys(COLORI).forEach((nome) => {
     const c = bottone('campione' + (nome === opzioni.colore ? ' scelto' : ''), '', () => {
@@ -139,51 +170,51 @@ COSTRUISCI.impostazioni = (pagina) => {
       vibra();
     });
     c.style.backgroundColor = COLORI[nome];
-    c.setAttribute('aria-label', 'Colore ' + nome);
+    c.setAttribute('aria-label', tr('Colore {nome}', { nome: tr(nome) }));
     campioni.appendChild(c);
   });
-  voce(aspetto, 'Colore', campioni);
-  levetta(aspetto, 'Sfondo nero', 'nero', 'Consuma meno sullo schermo AMOLED');
-  levetta(aspetto, 'Vibrazione', 'vibrazione');
+  voce(aspetto, tr('Colore'), campioni);
+  levetta(aspetto, tr('Sfondo nero'), 'nero', tr('Consuma meno sullo schermo AMOLED'));
+  levetta(aspetto, tr('Vibrazione'), 'vibrazione');
 
-  const scorrimento = gruppo(pagina, 'Scorrimento');
-  scelta(scorrimento, 'Lista dei pulsanti', [['schermate', 'A schermate'], ['continua', 'Continua'], ['infinita', 'Infinita']],
+  const scorrimento = gruppo(pagina, tr('Scorrimento'));
+  scelta(scorrimento, tr('Lista dei pulsanti'), [['schermate', tr('A schermate')], ['continua', tr('Continua')], ['infinita', tr('Infinita')]],
     opzioni.lista, (v) => { cambia('lista', v); preparaListe(); });
-  levetta(scorrimento, 'Giro delle pagine', 'infinito', 'Con lo swipe, dall\'ultima si torna alla prima');
+  levetta(scorrimento, tr('Giro delle pagine'), 'infinito', tr('Con lo swipe, dall\'ultima si torna alla prima'));
 
-  const pulsanti = gruppo(pagina, 'Pulsanti');
-  voce(pulsanti, 'Riordina, aggiungi, crea cartelle',
-    bottone('piccolo', 'Modifica', () => apriModifica()), 'Oppure tieni premuto un pulsante');
-  voce(pulsanti, 'Scegli le voci della barra',
-    bottone('piccolo', 'Riordina', () => { vibra(); foglioOrdine(); }), 'Oppure tieni premuta una voce della barra');
+  const pulsanti = gruppo(pagina, tr('Pulsanti'));
+  voce(pulsanti, tr('Riordina, aggiungi, crea cartelle'),
+    bottone('piccolo', tr('Modifica'), () => apriModifica()), tr('Oppure tieni premuto un pulsante'));
+  voce(pulsanti, tr('Scegli le voci della barra'),
+    bottone('piccolo', tr('Riordina'), () => { vibra(); foglioOrdine(); }), tr('Oppure tieni premuta una voce della barra'));
 
   const mouse = gruppo(pagina, 'Mouse');
-  cursore(mouse, 'Velocità del puntatore', 'velocita');
-  cursore(mouse, 'Velocità di scorrimento', 'rotella');
-  levetta(mouse, 'Scorrimento naturale', 'naturale', 'Il contenuto segue le dita');
-  levetta(mouse, 'Tocca per fare clic', 'tocco');
+  cursore(mouse, tr('Velocità del puntatore'), 'velocita');
+  cursore(mouse, tr('Velocità di scorrimento'), 'rotella');
+  levetta(mouse, tr('Scorrimento naturale'), 'naturale', tr('Il contenuto segue le dita'));
+  levetta(mouse, tr('Tocca per fare clic'), 'tocco');
 
   if (T) {
-    levetta(aspetto, 'Avvisi di Claude con suono', 'avvisi');
-    const schermo = gruppo(pagina, 'Schermo del telefono');
-    cursore(schermo, 'Luminosità', 'luminosita', (v) => (v ? v + '%' : 'automatica'));
-    scelta(schermo, 'Attenua se non lo usi', [[0, 'Mai'], [1, '1 min'], [5, '5 min'], [15, '15 min']],
+    levetta(aspetto, tr('Avvisi di Claude con suono'), 'avvisi');
+    const schermo = gruppo(pagina, tr('Schermo del telefono'));
+    cursore(schermo, tr('Luminosità'), 'luminosita', (v) => (v ? v + '%' : tr('automatica')));
+    scelta(schermo, tr('Attenua se non lo usi'), [[0, tr('Mai')], [1, '1 min'], [5, '5 min'], [15, '15 min']],
       opzioni.attenua, (v) => cambia('attenua', v));
-    scelta(schermo, 'Orientamento',
-      [[2, 'Verticale'], [0, 'Orizzontale'], [3, 'Vert. capovolto'], [1, 'Orizz. capovolto'], [4, 'Automatico']],
+    scelta(schermo, tr('Orientamento'),
+      [[2, tr('Verticale')], [0, tr('Orizzontale')], [3, tr('Vert. capovolto')], [1, tr('Orizz. capovolto')], [4, tr('Automatico')]],
       T.orientamento(), (v) => T.impostaOrientamento(v));
 
-    const telefono = gruppo(pagina, 'Telefono');
-    voce(telefono, 'Spegni lo schermo', bottone('piccolo', 'Spegni', () => T.spegniSchermo()));
-    voce(telefono, 'Impostazioni di Android', bottone('piccolo', 'Apri', () => T.impostazioniAndroid()));
-    voce(telefono, 'Schermata Home di Android', bottone('piccolo', 'Apri', () => T.homeAndroid()));
+    const telefono = gruppo(pagina, tr('Telefono'));
+    voce(telefono, tr('Spegni lo schermo'), bottone('piccolo', tr('Spegni'), () => T.spegniSchermo()));
+    voce(telefono, tr('Impostazioni di Android'), bottone('piccolo', tr('Apri'), () => T.impostazioniAndroid()));
+    voce(telefono, tr('Schermata Home di Android'), bottone('piccolo', tr('Apri'), () => T.homeAndroid()));
   }
 
-  const altro = gruppo(pagina, 'Altro');
-  voce(altro, 'Ricarica la pulsantiera', bottone('piccolo', 'Ricarica', () => location.reload()));
-  voce(altro, 'Opzioni di partenza', bottone('piccolo', 'Ripristina', () => {
-    chiedi('Ripristinare le opzioni?', 'Colore, mouse e schermo tornano come all\'inizio. I pulsanti non cambiano.',
-      'Ripristina', () => { localStorage.removeItem('opzioni'); location.reload(); });
+  const altro = gruppo(pagina, tr('Altro'));
+  voce(altro, tr('Ricarica la pulsantiera'), bottone('piccolo', tr('Ricarica'), () => location.reload()));
+  voce(altro, tr('Opzioni di partenza'), bottone('piccolo', tr('Ripristina'), () => {
+    chiedi(tr('Ripristinare le opzioni?'), tr('Colore, mouse e schermo tornano come all\'inizio. I pulsanti non cambiano.'),
+      tr('Ripristina'), () => { localStorage.removeItem('opzioni'); location.reload(); });
   }));
 };
 

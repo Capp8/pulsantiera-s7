@@ -15,6 +15,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.BatteryManager
@@ -42,6 +43,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import java.util.Locale
 import kotlin.concurrent.thread
 
 private const val PORTA = 8765
@@ -50,6 +52,7 @@ private const val OGNI_MS = 5_000L
 private const val OGNI_MS_DIETRO = 30_000L
 private const val SPEGNI_DOPO_MS = 15_000L
 private const val CANALE_AVVISI = "avvisi"
+private val LINGUE = listOf("it", "en")
 private const val APRI_CLAUDE = "apri_claude"
 
 /**
@@ -84,12 +87,19 @@ class MainActivity : Activity() {
 
     private val orientamenti = listOf(
         // Nei due versi, seguendo il telefono; i capovolti restano fermi.
-        "Orizzontale" to ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
-        "Orizzontale capovolto" to ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE,
-        "Verticale" to ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
-        "Verticale capovolto" to ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT,
-        "Automatico (segue il telefono)" to ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR,
+        R.string.orizzontale to ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+        R.string.orizzontale_capovolto to ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE,
+        R.string.verticale to ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+        R.string.verticale_capovolto to ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT,
+        R.string.automatico to ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR,
     )
+
+    /** I testi dell'app nella lingua scelta sulla pagina; finché non si sceglie, in quella del telefono. */
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        val scelta = base.getSharedPreferences("pulsantiera", Context.MODE_PRIVATE).getString("lingua", null) ?: return
+        applyOverrideConfiguration(Configuration().apply { setLocale(Locale.forLanguageTag(scelta)) })
+    }
 
     override fun onCreate(stato: Bundle?) {
         super.onCreate(stato)
@@ -371,7 +381,7 @@ class MainActivity : Activity() {
         pagina.evaluateJavascript("typeof TOKEN === 'string' ? TOKEN : ''") {
             val token = it.trim('"')
             if (attiva && collegato && schermo == null) {
-                if (token.isEmpty()) avvisa("Il PC non risponde") else mostraSchermo(token, quale)
+                if (token.isEmpty()) avvisa(getString(R.string.pc_non_risponde)) else mostraSchermo(token, quale)
             }
         }
     }
@@ -467,6 +477,14 @@ class MainActivity : Activity() {
             fai { mostraAccendi() }
         }
 
+        /** Quella scelta sulla pagina: "it" o "en". Android ricrea la finestra per cambiare i testi. */
+        @JavascriptInterface
+        fun lingua(quale: String) {
+            if (quale !in LINGUE || quale == preferenze.getString("lingua", null)) return
+            preferenze.edit().putString("lingua", quale).apply()
+            fai { if (resources.configuration.locales[0].language != quale) recreate() }
+        }
+
         @JavascriptInterface
         fun notifica(titolo: String, testo: String) {
             fai { mostraNotifica(titolo, testo) }
@@ -486,7 +504,7 @@ class MainActivity : Activity() {
         }
         val centro = getSystemService(NotificationManager::class.java)
         centro.createNotificationChannel(
-            NotificationChannel(CANALE_AVVISI, "Avvisi di Claude", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(CANALE_AVVISI, getString(R.string.canale_avvisi), NotificationManager.IMPORTANCE_HIGH),
         )
         val torna = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java).putExtra(APRI_CLAUDE, true),
@@ -530,19 +548,19 @@ class MainActivity : Activity() {
         setPositiveButton(R.string.chiudi, null)
     }
 
-    private fun mostraMenu() = finestra("Pulsantiera") {
+    private fun mostraMenu() = finestra(getString(R.string.nome)) {
         val voci = listOf(
-            "Orientamento" to ::scegliOrientamento,
-            "Ricarica" to { pagina.loadUrl(PC) },
-            "Spegni lo schermo" to ::spegniSchermo,
-            "Impostazioni di Android" to { apri(Intent(Settings.ACTION_SETTINGS)) },
-            "Schermata Home di Android" to ::apriHome,
+            R.string.orientamento to ::scegliOrientamento,
+            R.string.ricarica to { pagina.loadUrl(PC) },
+            R.string.spegni_schermo to ::spegniSchermo,
+            R.string.impostazioni_android to { apri(Intent(Settings.ACTION_SETTINGS)) },
+            R.string.home_android to ::apriHome,
         )
-        setItems(voci.map { it.first }.toTypedArray()) { _, quale -> voci[quale].second() }
+        setItems(voci.map { getString(it.first) }.toTypedArray()) { _, quale -> voci[quale].second() }
     }
 
-    private fun scegliOrientamento() = finestra("Orientamento") {
-        val nomi = orientamenti.map { it.first }.toTypedArray()
+    private fun scegliOrientamento() = finestra(getString(R.string.orientamento)) {
+        val nomi = orientamenti.map { getString(it.first) }.toTypedArray()
         setSingleChoiceItems(nomi, orientamentoScelto()) { dialogo, quale ->
             cambiaOrientamento(quale)
             dialogo.dismiss()

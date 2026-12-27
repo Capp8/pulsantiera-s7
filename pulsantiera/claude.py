@@ -13,6 +13,7 @@ from collections import deque
 from pathlib import Path
 
 from . import MAC
+from .lingua import tr
 from .piattaforma import scrivania
 
 PROGRAMMA = "Claude" if MAC else "shell:AppsFolder\\Claude_pzs8sxrjxfjjc!Claude"
@@ -73,13 +74,13 @@ class Claude:
         if nome == "Notification":
             tipo = evento.get("notification_type")
             permesso = tipo == "permission_prompt"
-            titolo = "Serve un permesso sul PC" if permesso else "Claude ti aspetta"
+            titolo = tr("Serve un permesso sul PC", "Permission needed on the PC") if permesso else tr("Claude ti aspetta", "Claude is waiting for you")
             self.avvisi.appendleft(
                 self._nuovo(evento, "permesso" if permesso else "avviso", titolo, evento.get("message"))
             )
         elif nome == "Stop":
             testo = evento.get("last_assistant_message")
-            self.avvisi.appendleft(self._nuovo(evento, "finito", "Claude ha finito", testo))
+            self.avvisi.appendleft(self._nuovo(evento, "finito", tr("Claude ha finito", "Claude has finished"), testo))
         elif nome == "PreToolUse" and evento.get("tool_name") == "AskUserQuestion":
             return await self._domanda(evento, avvisa, c_e_ancora)
         else:
@@ -92,7 +93,7 @@ class Claude:
         domande = ingresso.get("questions") if isinstance(ingresso, dict) else None
         if not self.attesa or not domande or not await c_e_ancora():
             return {}
-        voce = self._nuovo(evento, "domanda", "Claude ti fa una domanda", "")
+        voce = self._nuovo(evento, "domanda", tr("Claude ti fa una domanda", "Claude has a question"), "")
         voce["secondi"] = self.attesa
         voce["domande"] = [
             {

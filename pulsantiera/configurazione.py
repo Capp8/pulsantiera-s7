@@ -9,6 +9,7 @@ import yaml
 
 from . import interruttori, sistema, siti
 from .azioni import Tasto
+from .lingua import LINGUE, tr
 from .piattaforma import scrivania
 
 MASSIMO_TASTI = 24  # oltre gli 8 visibili la pagina scorre in verticale
@@ -57,6 +58,7 @@ class Config:
     pagine: tuple[Pagina, ...]
     wifi: bool = False
     schermi_pc: bool = True
+    lingua: str | None = None  # None: il telefono la chiede
     tasti: dict[str, Tasto] = field(init=False)
 
     def __post_init__(self):
@@ -76,58 +78,58 @@ def _esigi(condizione, messaggio: str) -> None:
 
 
 def _elenco(dati, dove: str, in_cartella: bool) -> tuple[Tasto, ...]:
-    _esigi(isinstance(dati, list), f'{dove}: "tasti" deve essere un elenco')
-    _esigi(len(dati) <= MASSIMO_TASTI, f"{dove}: al massimo {MASSIMO_TASTI} tasti")
+    _esigi(isinstance(dati, list), tr(f'{dove}: "tasti" deve essere un elenco', f'{dove}: "tasti" must be a list'))
+    _esigi(len(dati) <= MASSIMO_TASTI, tr(f"{dove}: al massimo {MASSIMO_TASTI} tasti", f"{dove}: {MASSIMO_TASTI} buttons at most"))
     return tuple(_tasto(t, dove, in_cartella) for t in dati)
 
 
 def _tasto(dati, dove: str, in_cartella: bool = False) -> Tasto:
-    _esigi(isinstance(dati, dict), f"{dove}: atteso un tasto con id, nome e azione")
+    _esigi(isinstance(dati, dict), tr(f"{dove}: atteso un tasto con id, nome e azione", f"{dove}: expected a button with id, nome and an action"))
     id_ = dati.get("id")
     _esigi(
         isinstance(id_, str) and re.fullmatch(r"[A-Za-z0-9_-]+", id_),
-        f"{dove}: id mancante o non valido (solo lettere, numeri, - e _)",
+        tr(f"{dove}: id mancante o non valido (solo lettere, numeri, - e _)", f"{dove}: missing or invalid id (letters, numbers, - and _ only)"),
     )
-    dove = f'{dove}, tasto "{id_}"'
+    dove = tr(f'{dove}, tasto "{id_}"', f'{dove}, button "{id_}"')
 
     ignoti = dati.keys() - CAMPI
-    _esigi(not ignoti, f"{dove}: campo sconosciuto {', '.join(map(str, ignoti))}")
+    _esigi(not ignoti, tr(f"{dove}: campo sconosciuto {', '.join(map(str, ignoti))}", f"{dove}: unknown field {', '.join(map(str, ignoti))}"))
     if "tasti" in dati:
         return _cartella(dati, dove, in_cartella)
     presenti = [a for a in AZIONI if a in dati]
-    _esigi(len(presenti) == 1, f"{dove}: serve una sola azione fra {', '.join(AZIONI)}")
+    _esigi(len(presenti) == 1, tr(f"{dove}: serve una sola azione fra {', '.join(AZIONI)}", f"{dove}: exactly one action is needed among {', '.join(AZIONI)}"))
     for campo in ("nome", "icona", "cartella", "processo", *AZIONI):
         if campo in dati:
             _esigi(
                 isinstance(dati[campo], str) and dati[campo].strip(),
-                f'{dove}: "{campo}" deve essere un testo',
+                tr(f'{dove}: "{campo}" deve essere un testo', f'{dove}: "{campo}" must be text'),
             )
     for campo, azione in SOLO_CON.items():
-        _esigi(campo not in dati or azione in dati, f'{dove}: "{campo}" vale solo con {azione}')
+        _esigi(campo not in dati or azione in dati, tr(f'{dove}: "{campo}" vale solo con {azione}', f'{dove}: "{campo}" only works with {azione}'))
     timeout = dati.get("timeout", 120)
     _esigi(
         type(timeout) in (int, float) and timeout > 0,
-        f'{dove}: "timeout" deve essere un numero di secondi',
+        tr(f'{dove}: "timeout" deve essere un numero di secondi', f'{dove}: "timeout" must be a number of seconds'),
     )
     mostra = dati.get("mostra_esito", False)
-    _esigi(isinstance(mostra, bool), f'{dove}: "mostra_esito" deve essere true o false')
+    _esigi(isinstance(mostra, bool), tr(f'{dove}: "mostra_esito" deve essere true o false', f'{dove}: "mostra_esito" must be true or false'))
     icona = dati.get("icona")
     _esigi(
         icona is None or icona in ICONE,
-        f'{dove}: icona sconosciuta "{icona}" (ci sono: {", ".join(sorted(ICONE))})',
+        tr(f'{dove}: icona sconosciuta "{icona}" (ci sono: {", ".join(sorted(ICONE))})', f'{dove}: unknown icon "{icona}" (available: {", ".join(sorted(ICONE))})'),
     )
     if "interruttore" in dati:
         nome = dati["interruttore"]
         _esigi(
             nome in interruttori.NOMI,
-            f'{dove}: interruttore sconosciuto "{nome}" (ci sono: {", ".join(interruttori.NOMI)})',
+            tr(f'{dove}: interruttore sconosciuto "{nome}" (ci sono: {", ".join(interruttori.NOMI)})', f'{dove}: unknown switch "{nome}" (available: {", ".join(interruttori.NOMI)})'),
         )
         icona = icona or nome
     if "sistema" in dati:
         nome = dati["sistema"]
         _esigi(
             nome in sistema.AZIONI,
-            f'{dove}: azione di sistema sconosciuta "{nome}" (ci sono: {", ".join(sistema.AZIONI)})',
+            tr(f'{dove}: azione di sistema sconosciuta "{nome}" (ci sono: {", ".join(sistema.AZIONI)})', f'{dove}: unknown system action "{nome}" (available: {", ".join(sistema.AZIONI)})'),
         )
         icona = icona or nome
     if "scorciatoia" in dati or "sito" in dati:
@@ -157,36 +159,36 @@ def _tasto(dati, dove: str, in_cartella: bool = False) -> Tasto:
 
 
 def _cartella(dati: dict, dove: str, in_cartella: bool) -> Tasto:
-    _esigi(not in_cartella, f"{dove}: una cartella non può stare dentro un'altra")
+    _esigi(not in_cartella, tr(f"{dove}: una cartella non può stare dentro un'altra", f"{dove}: a folder cannot go inside another one"))
     ignoti = dati.keys() - {"id", "nome", "icona", "tasti"}
-    _esigi(not ignoti, f"{dove}: una cartella non ha {', '.join(map(str, ignoti))}")
+    _esigi(not ignoti, tr(f"{dove}: una cartella non ha {', '.join(map(str, ignoti))}", f"{dove}: a folder does not have {', '.join(map(str, ignoti))}"))
     nome, icona = dati.get("nome", dati["id"]), dati.get("icona", "cartella")
-    _esigi(isinstance(nome, str) and nome.strip(), f'{dove}: "nome" deve essere un testo')
-    _esigi(isinstance(icona, str) and icona in ICONE, f'{dove}: icona sconosciuta "{icona}"')
+    _esigi(isinstance(nome, str) and nome.strip(), tr(f'{dove}: "nome" deve essere un testo', f'{dove}: "nome" must be text'))
+    _esigi(isinstance(icona, str) and icona in ICONE, tr(f'{dove}: icona sconosciuta "{icona}"', f'{dove}: unknown icon "{icona}"'))
     tasti = _elenco(dati["tasti"] or [], dove, True)
     return Tasto(id=dati["id"], nome=nome, icona=icona, tasti=tasti)
 
 
 def _pagina(id_, dati) -> Pagina:
-    dove = f'pagina "{id_}"'
-    _esigi(isinstance(dati, dict), f"{dove}: attesi nome e tasti")
+    dove = tr(f'pagina "{id_}"', f'page "{id_}"')
+    _esigi(isinstance(dati, dict), tr(f"{dove}: attesi nome e tasti", f"{dove}: expected nome and tasti"))
     ignoti = dati.keys() - {"nome", "tipo", "icona", "tasti", "quando_attivo"}
-    _esigi(not ignoti, f"{dove}: campo sconosciuto {', '.join(map(str, ignoti))}")
+    _esigi(not ignoti, tr(f"{dove}: campo sconosciuto {', '.join(map(str, ignoti))}", f"{dove}: unknown field {', '.join(map(str, ignoti))}"))
     tipo = dati.get("tipo", "tasti")
-    _esigi(isinstance(tipo, str) and tipo in TIPI, f'{dove}: tipo sconosciuto "{tipo}" (ci sono: {", ".join(TIPI)})')
+    _esigi(isinstance(tipo, str) and tipo in TIPI, tr(f'{dove}: tipo sconosciuto "{tipo}" (ci sono: {", ".join(TIPI)})', f'{dove}: unknown type "{tipo}" (available: {", ".join(TIPI)})'))
     if tipo == "tasti":
         tasti = dati.get("tasti")
-        _esigi(isinstance(tasti, list) and tasti, f"{dove}: nessun tasto")
+        _esigi(isinstance(tasti, list) and tasti, tr(f"{dove}: nessun tasto", f"{dove}: no buttons"))
     else:
-        _esigi("tasti" not in dati, f'{dove}: una pagina "{tipo}" non ha tasti')
+        _esigi("tasti" not in dati, tr(f'{dove}: una pagina "{tipo}" non ha tasti', f'{dove}: a "{tipo}" page has no buttons'))
         tasti = []
     attivo = dati.get("quando_attivo", [])
     _esigi(
         isinstance(attivo, list) and all(isinstance(a, str) for a in attivo),
-        f'{dove}: "quando_attivo" deve essere un elenco di programmi',
+        tr(f'{dove}: "quando_attivo" deve essere un elenco di programmi', f'{dove}: "quando_attivo" must be a list of programs'),
     )
     icona = dati.get("icona", TIPI[tipo])
-    _esigi(isinstance(icona, str) and icona in ICONE, f'{dove}: icona sconosciuta "{icona}"')
+    _esigi(isinstance(icona, str) and icona in ICONE, tr(f'{dove}: icona sconosciuta "{icona}"', f'{dove}: unknown icon "{icona}"'))
     return Pagina(
         id=str(id_),
         nome=str(dati.get("nome", id_)),
@@ -210,18 +212,20 @@ def da_testo(testo: str) -> Config:
     except yaml.YAMLError as errore:
         raise ErroreConfig(str(errore)) from None
     pagine = dati.get("pagine") if isinstance(dati, dict) else None
-    _esigi(isinstance(pagine, dict) and pagine, 'manca l\'elenco "pagine"')
+    _esigi(isinstance(pagine, dict) and pagine, tr('manca l\'elenco "pagine"', 'the "pagine" list is missing'))
 
-    ignoti = dati.keys() - {"pagine", "wifi", "schermi_pc"}
-    _esigi(not ignoti, f"campo sconosciuto {', '.join(map(str, ignoti))}")
+    ignoti = dati.keys() - {"pagine", "wifi", "schermi_pc", "lingua"}
+    _esigi(not ignoti, tr(f"campo sconosciuto {', '.join(map(str, ignoti))}", f"unknown field {', '.join(map(str, ignoti))}"))
     wifi = dati.get("wifi", False)
-    _esigi(isinstance(wifi, bool), '"wifi" deve essere true o false')
+    _esigi(isinstance(wifi, bool), tr('"wifi" deve essere true o false', '"wifi" must be true or false'))
     schermi_pc = dati.get("schermi_pc", True)
-    _esigi(isinstance(schermi_pc, bool), '"schermi_pc" deve essere true o false')
+    _esigi(isinstance(schermi_pc, bool), tr('"schermi_pc" deve essere true o false', '"schermi_pc" must be true or false'))
+    scelta = dati.get("lingua")
+    _esigi(scelta is None or scelta in LINGUE, tr('"lingua" deve essere it o en', '"lingua" must be it or en'))
 
-    config = Config(tuple(_pagina(id_, p) for id_, p in pagine.items()), wifi, schermi_pc)
+    config = Config(tuple(_pagina(id_, p) for id_, p in pagine.items()), wifi, schermi_pc, scelta)
     visti = set()
     for tasto in (t for p in config.pagine for t in tutti(p.tasti)):
-        _esigi(tasto.id not in visti, f'id "{tasto.id}" usato due volte')
+        _esigi(tasto.id not in visti, tr(f'id "{tasto.id}" usato due volte', f'id "{tasto.id}" used twice'))
         visti.add(tasto.id)
     return config

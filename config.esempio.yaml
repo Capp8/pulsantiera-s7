@@ -28,6 +28,10 @@
 #   tasti: [...]                 è una cartella: dentro ha altri tasti
 # Con mostra_esito: true il tasto resta verde quando riesce. Gli errori si vedono sempre.
 
+# Lingua dell'app, it o en: vuota, il telefono la chiede al primo avvio.
+# App language, it or en: if empty, the phone asks on first start.
+lingua:
+
 # true: quando stacchi il cavo il telefono resta collegato via Wi-Fi, se è sulla stessa rete del
 # PC. Tutto viaggia cifrato. La prima volta serve il cavo, per scambiare la chiave.
 wifi: false

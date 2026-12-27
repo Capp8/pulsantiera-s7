@@ -8,6 +8,7 @@ import pystray
 from PIL import Image, ImageDraw
 
 from . import COMPUTER, MAC
+from .lingua import tr
 from .piattaforma import scrivania
 
 
@@ -22,18 +23,36 @@ def _disegno() -> Image.Image:
     return immagine
 
 
+_aperta: pystray.Icon | None = None
+
+
+def aggiorna() -> None:
+    """Cambiata la lingua, il menu va riscritto."""
+    if _aperta:
+        _aperta.update_menu()
+
+
 def _icona(indirizzo: str, file_config: str, esci) -> pystray.Icon:
-    return pystray.Icon(
+    global _aperta
+    _aperta = pystray.Icon(
         "pulsantiera",
         _disegno(),
         "Pulsantiera",
         pystray.Menu(
-            pystray.MenuItem(f"Apri sul {COMPUTER}", lambda: webbrowser.open(indirizzo), default=True),
-            pystray.MenuItem("Modifica i tasti", lambda: scrivania.modifica_testo(file_config)),
+            pystray.MenuItem(
+                lambda _: tr(f"Apri sul {COMPUTER}", f"Open on the {COMPUTER}"),
+                lambda: webbrowser.open(indirizzo),
+                default=True,
+            ),
+            pystray.MenuItem(
+                lambda _: tr("Modifica i tasti", "Edit the buttons"),
+                lambda: scrivania.modifica_testo(file_config),
+            ),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Esci", esci),
+            pystray.MenuItem(lambda _: tr("Esci", "Exit"), esci),
         ),
     )
+    return _aperta
 
 
 def esegui(servizio, indirizzo: str, file_config: str, esci) -> None:

@@ -3,6 +3,15 @@
 
 const trova = (id) => document.getElementById(id);
 
+/* La lingua la decide il PC (config.yaml) e la scrive in index.html. I testi sono in italiano: tr() dà quello inglese di
+   inglese.js, con {nome} sostituito dal valore. Una frase senza traduzione resta com'è. */
+const LINGUA = document.documentElement.lang === 'en' ? 'en' : 'it';
+
+function tr(testo, valori) {
+  const frase = LINGUA === 'en' && window.INGLESE && window.INGLESE[testo] || testo;
+  return valori ? frase.replace(/\{(\w+)\}/g, (_, nome) => valori[nome]) : frase;
+}
+
 function crea(tipo, classe, testo) {
   const elemento = document.createElement(tipo);
   if (classe) elemento.className = classe;
@@ -71,7 +80,7 @@ function apriFoglio(titolo, riempi, chiuso) {
   const corpo = crea('div', 'corpo-foglio');
   capo.appendChild(crea('h2', '', titolo));
   const x = bottone('tondo', '', chiudiFoglio, 'chiudi');
-  x.setAttribute('aria-label', 'Chiudi');
+  x.setAttribute('aria-label', tr('Chiudi'));
   capo.appendChild(x);
   scatola.appendChild(capo);
   scatola.appendChild(corpo);
@@ -161,7 +170,7 @@ function chiedi(titolo, dettaglio, si, azione) {
   apriPopup(titolo, (corpo) => {
     if (dettaglio) corpo.appendChild(crea('p', 'spiega', dettaglio));
     const riga = crea('div', 'bottoni');
-    riga.appendChild(bottone('grande', 'Annulla', chiudiFoglio));
+    riga.appendChild(bottone('grande', tr('Annulla'), chiudiFoglio));
     riga.appendChild(bottone('grande pericolo', si, () => { chiudiFoglio(); azione(); }));
     corpo.appendChild(riga);
   });

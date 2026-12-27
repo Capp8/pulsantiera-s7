@@ -27,7 +27,7 @@
   <a href="#-schermate">Schermate</a> ·
   <a href="#-installazione">Installazione</a> ·
   <a href="#-personalizzare">Personalizzare</a> ·
-  <a href="#-novità-della-13">Novità</a> ·
+  <a href="#-novità-della-14">Novità</a> ·
   <a href="#-sicurezza-e-privacy">Sicurezza</a> ·
   <a href="#-problemi-frequenti">Problemi frequenti</a> ·
   <a href="#-licenza">Licenza</a>
@@ -63,6 +63,7 @@ Niente account, niente cloud e niente pubblicità: telefono e PC si parlano dire
 | **Sistema** | Blocca, sospendi, riavvia o spegni il PC, sempre con conferma |
 | **Schermi del PC** | Il telefono duplica un monitor del PC, o diventa uno schermo aggiuntivo, e lo comandi con le dita ([come si usa](#schermi-del-pc-sul-telefono)) |
 | **Guida** | Undici guide passo per passo e le risposte alle domande frequenti, sul telefono: **Altro → Guida** |
+| **Lingua** | Italiano o inglese: si sceglie al primo avvio e si cambia in **Impostazioni** |
 | **Barra** | Decidi tu quali voci tenere sempre a portata di dito e quali mettere in **Altro** |
 | **Aspetto** | Verticale, orizzontale (in tutti e due i versi) o automatico, colore a scelta, sfondo nero per schermi AMOLED |
 
@@ -175,6 +176,8 @@ uv run --isolated python -m pulsantiera
 
 La prima volta scarica le librerie. Poi sul telefono si apre l'app e compaiono i pulsanti: in quel momento PC e telefono si sono anche scambiati la chiave con cui cifrano tutto.
 
+La prima volta il telefono chiede anche la lingua, **Italiano** o **English**: toccane una. Per cambiarla dopo apri **Impostazioni** e vai a **Lingua · Language**.
+
 Se premi il tasto **Home** del telefono, Android chiede quale schermata iniziale usare: scegli **Pulsantiera** se vuoi che il telefono faccia solo questo.
 
 ### 5. Avvio automatico con Windows
@@ -271,7 +274,7 @@ Per esempio, se usi più i volumi del mouse, trascina **Volumi** su **Mouse**: V
 
 ### Dal PC
 
-Tutto sta in `config.yaml`, anche l'ordine delle voci: le prime quattro pagine del file sono quelle nella barra. Il file nasce al primo avvio copiando `config.esempio.yaml` (su Mac `config.esempio.mac.yaml`). Si apre anche dall'icona vicino all'orologio, con **Modifica i tasti**. Appena salvi, il telefono si aggiorna.
+Tutto sta in `config.yaml`, anche la lingua (`lingua: it` o `lingua: en`) e l'ordine delle voci: le prime quattro pagine del file sono quelle nella barra. Il file nasce al primo avvio copiando `config.esempio.yaml` (su Mac `config.esempio.mac.yaml`). Si apre anche dall'icona vicino all'orologio, con **Modifica i tasti**. Appena salvi, il telefono si aggiorna.
 
 ```yaml
 - id: musica
@@ -313,9 +316,13 @@ Quando arriva un avviso il telefono resta sulla schermata in cui sei: la pagina 
 
 ---
 
-## 🆕 Novità della 1.3
+## 🆕 Novità della 1.4
 
 L'app già pronta nella cartella `app` le contiene tutte. Se hai una versione precedente, segui [Aggiornare](#aggiornare): la nuova si installa sopra la vecchia e i tuoi pulsanti restano al loro posto.
+
+- **Anche in inglese.** Al primo avvio il telefono chiede la lingua, italiano o inglese. Vale per il telefono, per l'icona vicino all'orologio del PC e per i messaggi. Per cambiarla: **Impostazioni → Lingua · Language**. I nomi che hai dato ai tuoi pulsanti restano come sono.
+
+## Novità della 1.3
 
 - **Va anche con un Mac**, e con telefoni Android di altre marche ([istruzioni per Mac](#su-mac)).
 - **Pulsanti a schermate.** Con più di otto pulsanti scorri in verticale: gli altri arrivano con uno scatto, otto alla volta. Per riavere la lista di prima scegli **Continua** in **Impostazioni → Scorrimento**.

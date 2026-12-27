@@ -16,6 +16,7 @@ from contextlib import suppress
 from fastapi import WebSocket, WebSocketDisconnect
 
 from . import MAC
+from .lingua import tr
 from .piattaforma import Codificatore, Foto, inietta, monitor_collegati, schermo_virtuale
 from .tocco import Tocco
 
@@ -159,7 +160,7 @@ async def servi(ws: WebSocket, quale: int) -> None:
     """Lo schermo numero `quale`: 1 è il principale. Quello virtuale si accende solo qui."""
     nomi = list(schermi())
     if not 1 <= quale <= len(nomi):
-        await _rifiuta(ws, "Questo schermo non è collegato al PC")
+        await _rifiuta(ws, tr("Questo schermo non è collegato al PC", "This screen is not connected to the PC"))
     elif nomi[quale - 1] != schermo_virtuale.nome():
         await _mostra(ws, nomi[quale - 1])
     else:
@@ -168,13 +169,19 @@ async def servi(ws: WebSocket, quale: int) -> None:
                 await _mostra(ws, nome)
         except OSError as errore:
             log.warning("schermo virtuale: %s", errore)
-            await _rifiuta(ws, "Il PC non riesce ad accendere lo schermo aggiuntivo")
+            await _rifiuta(
+                ws,
+                tr(
+                    "Il PC non riesce ad accendere lo schermo aggiuntivo",
+                    "The PC cannot turn on the additional screen",
+                ),
+            )
 
 
 async def _mostra(ws: WebSocket, nome: str) -> None:
     riquadro = monitor_collegati().get(nome)
     if riquadro is None:  # staccato in questo momento
-        await _rifiuta(ws, "Questo schermo non è collegato al PC")
+        await _rifiuta(ws, tr("Questo schermo non è collegato al PC", "This screen is not connected to the PC"))
         return
     sessione = Sessione(ws, nome, riquadro)
     log.info("schermo: mando %s, %dx%d", nome.lstrip("\\."), *riquadro[2:])
@@ -188,11 +195,18 @@ async def _mostra(ws: WebSocket, nome: str) -> None:
                 log.warning("schermo: %s", errore)
                 # Sul telefono deve comparire il perché, non solo lo schermo che si chiude.
                 if isinstance(errore, Cambiato):
-                    await _rifiuta(ws, "Gli schermi del PC sono cambiati: riapri quello che vuoi")
+                    motivo = tr(
+                        "Gli schermi del PC sono cambiati: riapri quello che vuoi",
+                        "The PC screens have changed: open the one you want again",
+                    )
                 elif MAC and isinstance(errore, PermissionError):  # c'è scritto quale permesso dare
-                    await _rifiuta(ws, str(errore))
+                    motivo = str(errore)
                 else:
-                    await _rifiuta(ws, "Il PC non riesce a mandare lo schermo (è bloccato?)")
+                    motivo = tr(
+                        "Il PC non riesce a mandare lo schermo (è bloccato?)",
+                        "The PC cannot send the screen (is it locked?)",
+                    )
+                await _rifiuta(ws, motivo)
     finally:
         for lavoro in lavori:
             lavoro.cancel()

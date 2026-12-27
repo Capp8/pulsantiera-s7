@@ -13,9 +13,19 @@ from ApplicationServices import (
     kAXTrustedCheckOptionPrompt,
 )
 
+from .lingua import tr
+
 PERMESSO = "Impostazioni di Sistema, Privacy e sicurezza, Accessibilità"
-SENZA_PRIVILEGIO = f"mouse e tastiera non funzioneranno finché non dai il permesso in {PERMESSO}"
-AVVISO = f"Il Mac non accetta clic e tasti: dai il permesso in {PERMESSO}"
+PERMESSO_EN = "System Settings, Privacy & Security, Accessibility"
+# Nelle due lingue: si sceglie quando si mostrano.
+SENZA_PRIVILEGIO = (
+    f"mouse e tastiera non funzioneranno finché non dai il permesso in {PERMESSO}",
+    f"mouse and keyboard will not work until you grant the permission in {PERMESSO_EN}",
+)
+AVVISO = (
+    f"Il Mac non accetta clic e tasti: dai il permesso in {PERMESSO}",
+    f"The Mac does not accept clicks and keys: grant the permission in {PERMESSO_EN}",
+)
 
 
 def privilegio_basso() -> bool:
@@ -118,14 +128,14 @@ def leggi_scorciatoia(testo: str) -> tuple[int, ...]:
     for nome in testo.lower().split("+"):
         nome = nome.strip()
         if nome not in TASTI_VIRTUALI:
-            raise ValueError(f'tasto sconosciuto "{nome}" in "{testo}"')
+            raise ValueError(tr(f'tasto sconosciuto "{nome}" in "{testo}"', f'unknown key "{nome}" in "{testo}"'))
         codici.append(TASTI_VIRTUALI[nome])
     return tuple(codici)
 
 
 def _invia(evento) -> None:
     if evento is None:
-        raise OSError("macOS ha rifiutato i tasti")
+        raise OSError(tr("macOS ha rifiutato i tasti", "macOS refused the keys"))
     Quartz.CGEventPost(Quartz.kCGHIDEventTap, evento)
 
 

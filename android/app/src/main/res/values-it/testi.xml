@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Italiano. L'inglese è in values. -->
+<resources>
+    <string name="nome">Pulsantiera</string>
+    <string name="attesa">In attesa del PC…\n\nTocca lo schermo per il menu</string>
+    <string name="aiuto_titolo">Non si collega?</string>
+    <string name="aiuto">1. Controlla che il PC sia acceso e che tu abbia già fatto l\'accesso.\n\n2. Vicino all\'orologio del PC, o nella barra dei menu del Mac, deve esserci l\'icona della pulsantiera. Se manca, avvia la pulsantiera.\n\n3. Con il cavo: staccalo e riattaccalo. Se il telefono chiede di consentire il debug USB, accetta.\n\n4. Senza cavo: telefono e PC devono essere sulla stessa rete. Se non basta, ricollega il cavo per trenta secondi.\n\nQuando il PC risponde, il telefono si ricollega da solo. Le altre guide sono in Altro, alla voce Guida.</string>
+    <string name="chiudi">Chiudi</string>
+    <string name="accendi">Accendi il PC</string>
+    <string name="accensione">Segnale inviato.\n\nSe il PC lo permette, si accende fra poco</string>
+    <string name="senza_rete">Il telefono non è collegato alla rete di casa</string>
+    <string name="orientamento">Orientamento</string>
+    <string name="orizzontale">Orizzontale</string>
+    <string name="orizzontale_capovolto">Orizzontale capovolto</string>
+    <string name="verticale">Verticale</string>
+    <string name="verticale_capovolto">Verticale capovolto</string>
+    <string name="automatico">Automatico (segue il telefono)</string>
+    <string name="spegni_schermo">Spegni lo schermo</string>
+    <string name="impostazioni_android">Impostazioni di Android</string>
+    <string name="home_android">Schermata Home di Android</string>
+    <string name="canale_avvisi">Avvisi di Claude</string>
+    <string name="pc_non_risponde">Il PC non risponde</string>
+    <string name="schermo_interrotto">Il collegamento con lo schermo del PC si è interrotto</string>
+    <string name="ricarica">Ricarica</string>
+</resources>

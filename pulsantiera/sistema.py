@@ -6,15 +6,23 @@ import socket
 import psutil
 
 from . import COMPUTER, MAC
+from .lingua import tr
 from .piattaforma import energia
 
-DOCUMENTI = f"Se c'è un documento non salvato, {'il Mac' if MAC else 'Windows'} si ferma e te lo chiede."
+DOCUMENTI = (
+    f"Se c'è un documento non salvato, {'il Mac' if MAC else 'Windows'} si ferma e te lo chiede.",
+    f"If a document is not saved, {'the Mac' if MAC else 'Windows'} stops and asks you.",
+)
 
-# Nome in config.yaml -> (funzione, domanda sul telefono, nota). Senza domanda parte subito.
+# Nome in config.yaml -> (funzione, domanda sul telefono, nota), i testi nelle due lingue. Senza domanda parte subito.
 AZIONI = {
-    "spegni": (energia.spegni, f"Spegnere il {COMPUTER}?", DOCUMENTI),
-    "riavvia": (energia.riavvia, f"Riavviare il {COMPUTER}?", DOCUMENTI),
-    "sospendi": (energia.sospendi, f"Mettere il {COMPUTER} in sospensione?", "I programmi restano aperti."),
+    "spegni": (energia.spegni, (f"Spegnere il {COMPUTER}?", f"Shut down the {COMPUTER}?"), DOCUMENTI),
+    "riavvia": (energia.riavvia, (f"Riavviare il {COMPUTER}?", f"Restart the {COMPUTER}?"), DOCUMENTI),
+    "sospendi": (
+        energia.sospendi,
+        (f"Mettere il {COMPUTER} in sospensione?", f"Put the {COMPUTER} to sleep?"),
+        ("I programmi restano aperti.", "Your apps stay open."),
+    ),
     "schermo": (energia.schermo, None, None),
 }
 
@@ -24,11 +32,11 @@ def esegui(cosa: str) -> None:
 
 
 def domanda(cosa: str | None) -> str | None:
-    return AZIONI[cosa][1] if cosa else None
+    return tr(*AZIONI[cosa][1]) if cosa and AZIONI[cosa][1] else None
 
 
 def nota(cosa: str | None) -> str | None:
-    return AZIONI[cosa][2] if cosa else None
+    return tr(*AZIONI[cosa][2]) if cosa and AZIONI[cosa][2] else None
 
 
 def indirizzo_mac(ip_telefono: str | None) -> str | None:

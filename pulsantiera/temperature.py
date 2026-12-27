@@ -10,6 +10,7 @@ from ctypes import wintypes
 from typing import NamedTuple
 
 from .letture import scheda
+from .lingua import tr
 
 _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 _kernel32.OpenFileMappingW.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR]
@@ -71,11 +72,11 @@ def memoria_core_temp() -> bytes | None:
 def _cpu() -> dict:
     dati = memoria_core_temp()
     if not dati:
-        return scheda("CPU", "cpu", None, "apri Core Temp")
+        return scheda("CPU", "cpu", None, tr("apri Core Temp", "open Core Temp"))
     nome, gradi = leggi_core_temp(dati)
     if not gradi:
-        return scheda("CPU", "cpu", None, "Core Temp non risponde")
-    return scheda("CPU", "cpu", max(gradi), nome or "core più caldo", 75, 90)
+        return scheda("CPU", "cpu", None, tr("Core Temp non risponde", "Core Temp is not responding"))
+    return scheda("CPU", "cpu", max(gradi), nome or tr("core più caldo", "hottest core"), 75, 90)
 
 
 # --- Scheda video AMD -------------------------------------------------------
@@ -156,8 +157,8 @@ def _gpu() -> list[dict]:
     media = lettura.sensori.get(SENSORE_GPU) or None
     caldo = lettura.sensori.get(SENSORE_PUNTO_CALDO) or None
     return [
-        scheda("Scheda video", "gpu", media, "media", 80, 95),
-        scheda("Scheda video", "gpu", caldo, "punto più caldo", 95, 105),
+        scheda(tr("Scheda video", "Graphics card"), "gpu", media, tr("media", "average"), 80, 95),
+        scheda(tr("Scheda video", "Graphics card"), "gpu", caldo, tr("punto più caldo", "hottest point"), 95, 105),
     ]
 
 
@@ -215,8 +216,8 @@ def _dischi() -> list[dict]:
         finally:
             _kernel32.CloseHandle(disco)
         limiti = (65, 80) if nvme else (48, 58)
-        dettaglio = nome if gradi is not None else f"{nome.split()[0]}: serve amministratore"
-        schede.append(scheda("SSD" if nvme else "Disco", "disco", gradi, dettaglio, *limiti))
+        dettaglio = nome if gradi is not None else f"{nome.split()[0]}: {tr('serve amministratore', 'needs administrator')}"
+        schede.append(scheda("SSD" if nvme else tr("Disco", "Drive"), "disco", gradi, dettaglio, *limiti))
     return schede
 
 

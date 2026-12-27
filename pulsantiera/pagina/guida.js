@@ -1,6 +1,7 @@
 /* Guide e domande frequenti. Si aprono da "Altro" e dalle Impostazioni.
    Le risposte ai problemi ci sono anche nel README: se ne cambia una, va cambiata anche l'altra.
-   Ciò che serve a PC spento sta nell'app (valori.xml): questa pagina arriva dal PC. */
+   Ciò che serve a PC spento sta nell'app (values-it/testi.xml): questa pagina arriva dal PC.
+   L'inglese è in inglese.js. */
 'use strict';
 
 /* titolo, icona, passi in ordine; nota e azione [testo, che cosa fa, quando si può] solo se servono.
@@ -185,17 +186,17 @@ function apribile(titolo, icona, contenuto) {
 function creaGuida(g) {
   if (vista.mac && g.mac) g = Object.assign({}, g, g.mac);
   const passi = crea('ol');
-  g.passi.forEach((p) => passi.appendChild(crea('li', '', p)));
+  g.passi.forEach((p) => passi.appendChild(crea('li', '', tr(p))));
   const contenuto = [passi];
-  if (g.nota) contenuto.push(crea('p', 'spiega', g.nota));
+  if (g.nota) contenuto.push(crea('p', 'spiega', tr(g.nota)));
   if (g.azione && (!g.azione[2] || g.azione[2]())) {
-    contenuto.push(bottone('piccolo', g.azione[0], () => { vibra(); chiudiFoglio(); g.azione[1](); }));
+    contenuto.push(bottone('piccolo', tr(g.azione[0]), () => { vibra(); chiudiFoglio(); g.azione[1](); }));
   }
-  return apribile(g.titolo, g.icona, contenuto);
+  return apribile(tr(g.titolo), g.icona, contenuto);
 }
 
 function foglioGuida() {
-  apriFoglio('Guida', (corpo) => {
+  apriFoglio(tr('Guida'), (corpo) => {
     const schede = crea('div', 'segmenti');
     const elenco = crea('div', 'apribili');
     const mostra = (b, righe) => {
@@ -211,8 +212,8 @@ function foglioGuida() {
       return b;
     };
     const guide = () => GUIDE.map(creaGuida);
-    const prima = scheda('Guide', guide);
-    scheda('Domande frequenti', () => DOMANDE.map((d) => apribile(d[0], null, [crea('p', '', (vista.mac && d[2]) || d[1])])));
+    const prima = scheda(tr('Guide'), guide);
+    scheda(tr('Domande frequenti'), () => DOMANDE.map((d) => apribile(tr(d[0]), null, [crea('p', '', tr((vista.mac && d[2]) || d[1]))])));
     corpo.appendChild(schede);
     corpo.appendChild(elenco);
     mostra(prima, guide);

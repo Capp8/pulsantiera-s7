@@ -121,7 +121,7 @@ class Schermo(
             try {
                 leggi()
             } catch (errore: Exception) { // rete caduta o decodificatore in errore
-                if (motivo == null) motivo = "Il collegamento con lo schermo del PC si è interrotto"
+                if (motivo == null) motivo = context.getString(R.string.schermo_interrotto)
             } finally {
                 val perScelta = chiuso
                 chiuso = true

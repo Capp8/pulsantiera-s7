@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Inglese: per i telefoni che non sono in italiano, finché non si sceglie. L'italiano è in values-it. -->
+<resources>
+    <string name="nome">Pulsantiera</string>
+    <string name="attesa">Waiting for the PC…\n\nTap the screen for the menu</string>
+    <string name="aiuto_titolo">Not connecting?</string>
+    <string name="aiuto">1. Check that the PC is on and that you have already signed in.\n\n2. Near the PC\'s clock, or in the Mac\'s menu bar, there must be the Pulsantiera icon. If it is missing, start Pulsantiera.\n\n3. With the cable: unplug it and plug it back in. If the phone asks to allow USB debugging, accept.\n\n4. Without the cable: phone and PC must be on the same network. If that is not enough, plug the cable back in for thirty seconds.\n\nWhen the PC answers, the phone reconnects by itself. The other guides are in More, under Guide.</string>
+    <string name="chiudi">Close</string>
+    <string name="accendi">Turn on the PC</string>
+    <string name="accensione">Signal sent.\n\nIf the PC allows it, it will turn on shortly</string>
+    <string name="senza_rete">The phone is not connected to your home network</string>
+    <string name="orientamento">Orientation</string>
+    <string name="orizzontale">Landscape</string>
+    <string name="orizzontale_capovolto">Landscape flipped</string>
+    <string name="verticale">Portrait</string>
+    <string name="verticale_capovolto">Portrait flipped</string>
+    <string name="automatico">Automatic (follows the phone)</string>
+    <string name="spegni_schermo">Turn off the screen</string>
+    <string name="impostazioni_android">Android settings</string>
+    <string name="home_android">Android home screen</string>
+    <string name="canale_avvisi">Claude notifications</string>
+    <string name="pc_non_risponde">The PC is not responding</string>
+    <string name="schermo_interrotto">The connection to the PC\'s screen was interrupted</string>
+    <string name="ricarica">Reload</string>
+</resources>

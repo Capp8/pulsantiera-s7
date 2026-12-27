@@ -1,6 +1,7 @@
 """Tasti acceso/spento: telecamera, microfono e audio."""
 
 from . import MAC
+from .lingua import tr
 from .piattaforma import audio
 
 if MAC:
@@ -9,7 +10,7 @@ if MAC:
         return None
 
     def _accendi_telecamera(_: bool) -> None:
-        raise OSError("su Mac la telecamera non si può spegnere")
+        raise OSError(tr("su Mac la telecamera non si può spegnere", "the camera cannot be turned off on a Mac"))
 else:
     from .telecamera_windows import accendi as _accendi_telecamera
     from .telecamera_windows import accesa as _telecamera_accesa
@@ -30,5 +31,7 @@ def acceso(nome: str) -> bool | None:
 def commuta(nome: str) -> None:
     ora = acceso(nome)
     if ora is None:
-        raise OSError("su Mac non si può" if MAC and nome == "telecamera" else "dispositivo non trovato")
+        if MAC and nome == "telecamera":
+            raise OSError(tr("su Mac non si può", "not possible on a Mac"))
+        raise OSError(tr("dispositivo non trovato", "device not found"))
     _INTERRUTTORI[nome][1](not ora)

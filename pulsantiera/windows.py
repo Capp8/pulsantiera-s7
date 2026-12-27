@@ -6,16 +6,24 @@ import subprocess
 import time
 from ctypes import wintypes
 
+from .lingua import tr
+
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
 
 
+# Nelle due lingue: si sceglie quando si mostrano.
 SENZA_PRIVILEGIO = (
     "privilegio basso: scorciatoie e finestre non funzioneranno. "
-    "Avvia con: uv run --isolated python -m pulsantiera"
+    "Avvia con: uv run --isolated python -m pulsantiera",
+    "low privileges: shortcuts and windows will not work. "
+    "Start with: uv run --isolated python -m pulsantiera",
 )
-AVVISO = "Finestra di amministratore: Windows non accetta clic e tasti dal telefono"
+AVVISO = (
+    "Finestra di amministratore: Windows non accetta clic e tasti dal telefono",
+    "Administrator window: Windows does not accept clicks and keys from the phone",
+)
 
 
 def privilegio_basso() -> bool:
@@ -85,7 +93,7 @@ def leggi_scorciatoia(testo: str) -> tuple[int, ...]:
     for nome in testo.lower().split("+"):
         nome = nome.strip()
         if nome not in TASTI_VIRTUALI:
-            raise ValueError(f'tasto sconosciuto "{nome}" in "{testo}"')
+            raise ValueError(tr(f'tasto sconosciuto "{nome}" in "{testo}"', f'unknown key "{nome}" in "{testo}"'))
         codici.append(TASTI_VIRTUALI[nome])
     return tuple(codici)
 
@@ -93,7 +101,7 @@ def leggi_scorciatoia(testo: str) -> tuple[int, ...]:
 def _invia(eventi: list[_Input]) -> None:
     vettore = (_Input * len(eventi))(*eventi)
     if user32.SendInput(len(eventi), vettore, ctypes.sizeof(_Input)) != len(eventi):
-        raise OSError("Windows ha rifiutato i tasti")
+        raise OSError(tr("Windows ha rifiutato i tasti", "Windows refused the keys"))
 
 
 def premi_scorciatoia(codici: tuple[int, ...]) -> None:
@@ -314,7 +322,7 @@ def attendi_davanti(finestra: int, secondi: float = 1) -> None:
     fine = time.monotonic() + secondi
     while user32.GetForegroundWindow() != finestra:
         if time.monotonic() > fine:
-            raise OSError("la finestra non è venuta davanti")
+            raise OSError(tr("la finestra non è venuta davanti", "the window did not come to the front"))
         time.sleep(0.02)
 
 

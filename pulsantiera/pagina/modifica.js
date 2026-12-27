@@ -215,8 +215,8 @@ document.addEventListener('pointercancel', lascia);
 function foglioOrdine() {
   let ids = [], scelta = null, mano = null, trascinata = false;
 
-  apriFoglio('Riordina', (corpo) => {
-    corpo.appendChild(crea('p', 'spiega', 'Trascina una voce su un\'altra, o toccale entrambe, per scambiarle.'));
+  apriFoglio(tr('Riordina'), (corpo) => {
+    corpo.appendChild(crea('p', 'spiega', tr('Trascina una voce su un\'altra, o toccale entrambe, per scambiarle.')));
     const zone = crea('div', 'zone');
     corpo.appendChild(zone);
 
@@ -298,7 +298,7 @@ function foglioOrdine() {
     const disegna = () => {
       const quante = inBarra().length;
       zone.textContent = '';
-      [['Nella barra', ids.slice(0, quante)], ['In Altro', ids.slice(quante)]].forEach(([titolo, sue]) => {
+      [[tr('Nella barra'), ids.slice(0, quante)], [tr('In Altro'), ids.slice(quante)]].forEach(([titolo, sue]) => {
         if (!sue.length) return;
         const zona = crea('section', 'zona');
         zona.appendChild(crea('h3', '', titolo));
@@ -331,9 +331,9 @@ function campoNome(corpo, valore) {
   campo.type = 'text';
   campo.maxLength = 40;
   campo.value = valore || '';
-  campo.placeholder = 'Nome';
+  campo.placeholder = tr('Nome');
   campo.autocomplete = 'off';
-  campo.setAttribute('aria-label', 'Nome');
+  campo.setAttribute('aria-label', tr('Nome'));
   campo.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     campo.blur();
@@ -355,11 +355,11 @@ function sceltaIcona(corpo, attuale, logo) {
       scelta.icona = nome;
       vibra();
     });
-    b.setAttribute('aria-label', nome || 'Logo originale');
+    b.setAttribute('aria-label', nome ? tr(nome.replace(/_/g, ' ')) : tr('Logo originale'));
     b.appendChild(disegno);
     griglia.appendChild(b);
   };
-  if (logo) aggiungi(null, crea('span', 'scritta', 'Logo'));
+  if (logo) aggiungi(null, crea('span', 'scritta', tr('Logo')));
   Object.keys(ICONE).forEach((nome) => aggiungi(nome, creaIcona(nome)));
   corpo.appendChild(griglia);
   return scelta;
@@ -379,27 +379,29 @@ function menuTasto(id) {
   if (!t) return;
   const cartella = Boolean(t.tasti);
   apriFoglio(t.nome, (corpo) => {
-    if (cartella) riga(corpo, creaSegno('cartella'), 'Apri la cartella', () => { chiudiFoglio(); apriCartella(id); });
-    riga(corpo, creaSegno('matita'), 'Nome e icona', () => foglioNome(t));
-    riga(corpo, creaSegno('sposta'), 'Sposta in…', () => foglioSposta(t));
-    riga(corpo, creaSegno('cestino'), 'Elimina', () => chiediElimina(t), 'rossa');
+    if (cartella) riga(corpo, creaSegno('cartella'), tr('Apri la cartella'), () => { chiudiFoglio(); apriCartella(id); });
+    riga(corpo, creaSegno('matita'), tr('Nome e icona'), () => foglioNome(t));
+    riga(corpo, creaSegno('sposta'), tr('Sposta in…'), () => foglioSposta(t));
+    riga(corpo, creaSegno('cestino'), tr('Elimina'), () => chiediElimina(t), 'rossa');
   });
 }
 
 function chiediElimina(t) {
   const dentro = t.tasti ? t.tasti.length : 0;
-  const testo = dentro === 1 ? 'Si elimina anche il pulsante che contiene.'
-    : dentro ? 'Si eliminano anche i ' + dentro + ' pulsanti che contiene.'
-      : t.programma ? 'Il programma sul PC non viene toccato.' : 'Potrai aggiungerlo di nuovo con +.';
-  chiedi('Eliminare "' + t.nome + '"?', testo, 'Elimina', () => chiediModifica({ cosa: 'elimina', id: t.id }));
+  const testo = dentro === 1 ? tr('Si elimina anche il pulsante che contiene.')
+    : dentro ? tr('Si eliminano anche i {n} pulsanti che contiene.', { n: dentro })
+      : t.programma ? tr('Il programma sul PC non viene toccato.') : tr('Potrai aggiungerlo di nuovo con +.');
+  chiedi(tr('Eliminare "{nome}"?', { nome: t.nome }), testo, tr('Elimina'), () => chiediModifica({ cosa: 'elimina', id: t.id }));
 }
 
 function foglioNome(t) {
-  apriFoglio('Nome e icona', (corpo) => {
+  apriFoglio(tr('Nome e icona'), (corpo) => {
     const campo = campoNome(corpo, t.nome);
     const scelta = sceltaIcona(corpo, t.logo ? null : t.icona, t.programma || t.sito);
-    corpo.appendChild(bottone('grande primario', 'Salva', () => {
-      const richiesta = { cosa: 'cambia', id: t.id, nome: campo.value };
+    corpo.appendChild(bottone('grande primario', tr('Salva'), () => {
+      const richiesta = { cosa: 'cambia', id: t.id };
+      // Solo se cambiato: un nome già pronto si vede tradotto, ma in config.yaml resta com'è.
+      if (campo.value !== t.nome) richiesta.nome = campo.value;
       if (scelta.icona !== (t.logo ? null : t.icona)) richiesta.icona = scelta.icona;
       chiediModifica(richiesta);
       chiudiFoglio();
@@ -408,7 +410,7 @@ function foglioNome(t) {
 }
 
 function foglioSposta(t) {
-  apriFoglio('Sposta "' + t.nome + '" in…', (corpo) => {
+  apriFoglio(tr('Sposta "{nome}" in…', { nome: t.nome }), (corpo) => {
     const qui = griglia();
     vista.pagine.forEach((p) => {
       if (p.tipo !== 'tasti') return;
@@ -433,21 +435,21 @@ function foglioSposta(t) {
 
 function foglioNuovo() {
   const dove = posto(griglia());
-  apriFoglio('Aggiungi', (corpo) => {
-    riga(corpo, creaIcona('finestra'), 'Programma del PC', () => foglioCatalogo(dove, 'programmi'));
-    riga(corpo, creaIcona('internet'), 'Sito web in Chrome', () => foglioSito(dove));
-    riga(corpo, creaIcona('stella'), 'Azione pronta', () => foglioCatalogo(dove, 'pronte'));
-    riga(corpo, creaIcona('tastiera'), 'Scorciatoia da tastiera', () => foglioScorciatoia(dove));
-    if (!dove.cartella) riga(corpo, creaIcona('cartella'), 'Cartella', () => foglioCartella(dove));
+  apriFoglio(tr('Aggiungi'), (corpo) => {
+    riga(corpo, creaIcona('finestra'), tr('Programma del PC'), () => foglioCatalogo(dove, 'programmi'));
+    riga(corpo, creaIcona('internet'), tr('Sito web in Chrome'), () => foglioSito(dove));
+    riga(corpo, creaIcona('stella'), tr('Azione pronta'), () => foglioCatalogo(dove, 'pronte'));
+    riga(corpo, creaIcona('tastiera'), tr('Scorciatoia da tastiera'), () => foglioScorciatoia(dove));
+    if (!dove.cartella) riga(corpo, creaIcona('cartella'), tr('Cartella'), () => foglioCartella(dove));
   });
 }
 
 function foglioCatalogo(dove, quale) {
   const programmi = quale === 'programmi';
-  apriFoglio(programmi ? 'Programmi del PC' : 'Azioni pronte', (corpo) => {
+  apriFoglio(programmi ? tr('Programmi del PC') : tr('Azioni pronte'), (corpo) => {
     const cerca = campoNome(corpo, '');
-    cerca.placeholder = 'Cerca';
-    cerca.setAttribute('aria-label', 'Cerca');
+    cerca.placeholder = tr('Cerca');
+    cerca.setAttribute('aria-label', tr('Cerca'));
     const elenco = crea('div', 'elenco');
     corpo.appendChild(elenco);
     // I loghi si caricano solo quando la riga sta per vedersi: i programmi sono centinaia.
@@ -458,7 +460,7 @@ function foglioCatalogo(dove, quale) {
       if (img) img.src = img.dataset.src;
     }), { rootMargin: '200px' });
     const disegna = () => {
-      if (!catalogo) { elenco.textContent = 'Lettura dei programmi…'; return; }
+      if (!catalogo) { elenco.textContent = tr('Lettura dei programmi…'); return; }
       const testo = cerca.value.trim().toLowerCase();
       elenco.textContent = '';
       catalogo[quale].filter((v) => v.nome.toLowerCase().indexOf(testo) >= 0).forEach((v) => {
@@ -469,7 +471,7 @@ function foglioCatalogo(dove, quale) {
           chiediModifica(Object.assign({ cosa: 'crea', [chiave]: v.id }, dove));
         }));
       });
-      if (!elenco.children.length) elenco.appendChild(crea('p', 'spiega', 'Nessun risultato'));
+      if (!elenco.children.length) elenco.appendChild(crea('p', 'spiega', tr('Nessun risultato')));
     };
     cerca.addEventListener('input', disegna);
     quandoArriva = disegna;
@@ -490,58 +492,58 @@ function foglioSito(dove) {
     chiudiFoglio();
     chiediModifica(Object.assign({ cosa: 'crea', nome: nome, sito: sito }, dove));
   };
-  apriFoglio('Sito web', (corpo) => {
+  apriFoglio(tr('Sito web'), (corpo) => {
     const indirizzo = campoNome(corpo, '');
     indirizzo.type = 'url';
     indirizzo.maxLength = 2000;
-    indirizzo.placeholder = 'Indirizzo, per esempio paramountplus.com';
-    indirizzo.setAttribute('aria-label', 'Indirizzo');
+    indirizzo.placeholder = tr('Indirizzo, per esempio paramountplus.com');
+    indirizzo.setAttribute('aria-label', tr('Indirizzo'));
     const nome = campoNome(corpo, '');
-    nome.placeholder = 'Nome (facoltativo)';
-    corpo.appendChild(bottone('grande', 'Usa la scheda aperta in Chrome', () => { vibra(); manda({ chiedi: 'scheda' }); }));
+    nome.placeholder = tr('Nome (facoltativo)');
+    corpo.appendChild(bottone('grande', tr('Usa la scheda aperta in Chrome'), () => { vibra(); manda({ chiedi: 'scheda' }); }));
     quandoArriva = (m) => {
       if (m.indirizzo === undefined) return;
       indirizzo.value = m.indirizzo;
       nome.value = dividi(m.titolo).sito || m.titolo.slice(0, 40);
     };
-    corpo.appendChild(crea('h3', '', 'Oppure scegli'));
+    corpo.appendChild(crea('h3', '', tr('Oppure scegli')));
     const proposte = crea('div', 'proposte');
     SITI.forEach(([n, s]) => proposte.appendChild(bottone('', n, () => { vibra(); creaSito(n, s); })));
     corpo.appendChild(proposte);
-    corpo.appendChild(bottone('grande primario', 'Crea', () => {
-      if (!indirizzo.value.trim()) { avvisa('Scrivi l\'indirizzo del sito'); return; }
+    corpo.appendChild(bottone('grande primario', tr('Crea'), () => {
+      if (!indirizzo.value.trim()) { avvisa(tr('Scrivi l\'indirizzo del sito')); return; }
       creaSito(nome.value.trim(), indirizzo.value.trim());
     }));
   }, () => { quandoArriva = null; });
 }
 
 function foglioCartella(dove) {
-  apriFoglio('Nuova cartella', (corpo) => {
+  apriFoglio(tr('Nuova cartella'), (corpo) => {
     const campo = campoNome(corpo, '');
     const scelta = sceltaIcona(corpo, 'cartella');
-    corpo.appendChild(bottone('grande primario', 'Crea', () => {
-      if (!campo.value.trim()) { avvisa('Scrivi un nome per la cartella'); return; }
+    corpo.appendChild(bottone('grande primario', tr('Crea'), () => {
+      if (!campo.value.trim()) { avvisa(tr('Scrivi un nome per la cartella')); return; }
       chiediModifica(Object.assign({ cosa: 'crea', nome: campo.value, icona: scelta.icona }, dove));
       chiudiFoglio();
     }));
   });
 }
 
-const TASTI_SCELTA = [['', 'Tasto…'], ['invio', 'Invio'], ['esc', 'Esc'], ['tab', 'Tab'], ['spazio', 'Spazio'],
-  ['backspace', 'Backspace'], ['canc', 'Canc'], ['ins', 'Ins'], ['home', 'Inizio'], ['fine', 'Fine'],
-  ['pagsu', 'Pagina su'], ['paggiu', 'Pagina giù'], ['su', 'Freccia su'], ['giu', 'Freccia giù'],
-  ['sinistra', 'Freccia sinistra'], ['destra', 'Freccia destra'], ['stamp', 'Stamp'], ['punto', '.'], ['virgola', ',']]
+const TASTI_SCELTA = [['', tr('Tasto…')], ['invio', NOMI_TASTI.invio], ['esc', 'Esc'], ['tab', 'Tab'], ['spazio', tr('Spazio')],
+  ['backspace', 'Backspace'], ['canc', NOMI_TASTI.canc], ['ins', 'Ins'], ['home', NOMI_TASTI.home], ['fine', NOMI_TASTI.fine],
+  ['pagsu', tr('Pagina su')], ['paggiu', tr('Pagina giù')], ['su', tr('Freccia su')], ['giu', tr('Freccia giù')],
+  ['sinistra', tr('Freccia sinistra')], ['destra', tr('Freccia destra')], ['stamp', NOMI_TASTI.stamp], ['punto', '.'], ['virgola', ',']]
   .concat(L('abcdefghijklmnopqrstuvwxyz0123456789').map((c) => [c, c.toUpperCase()]))
   .concat(Array.from({ length: 12 }, (_, i) => ['f' + (i + 1), 'F' + (i + 1)]));
 
 function foglioScorciatoia(dove) {
-  apriFoglio('Scorciatoia da tastiera', (corpo) => {
+  apriFoglio(tr('Scorciatoia da tastiera'), (corpo) => {
     const campo = campoNome(corpo, '');
     const premuti = crea('div', 'segmenti');
     const scelti = {};
     const modificatori = vista.mac
-      ? [['ctrl', 'Ctrl'], ['alt', 'Opzione'], ['shift', 'Maiusc'], ['cmd', 'Comando']]
-      : [['ctrl', 'Ctrl'], ['shift', 'Maiusc'], ['alt', 'Alt'], ['win', 'Win']];
+      ? [['ctrl', 'Ctrl'], ['alt', tr('Opzione')], ['shift', NOMI_TASTI.maiusc], ['cmd', tr('Comando')]]
+      : [['ctrl', 'Ctrl'], ['shift', NOMI_TASTI.maiusc], ['alt', 'Alt'], ['win', 'Win']];
     modificatori.forEach(([m, nome]) => {
       const b = bottone('', nome, () => {
         scelti[m] = !scelti[m];
@@ -551,7 +553,7 @@ function foglioScorciatoia(dove) {
       premuti.appendChild(b);
     });
     const tasto = crea('select', 'campo');
-    tasto.setAttribute('aria-label', 'Tasto');
+    tasto.setAttribute('aria-label', tr('Tasto'));
     TASTI_SCELTA.forEach(([valore, nome]) => {
       const o = crea('option', '', nome);
       o.value = valore;
@@ -560,8 +562,8 @@ function foglioScorciatoia(dove) {
     corpo.appendChild(premuti);
     corpo.appendChild(tasto);
     const scelta = sceltaIcona(corpo, 'tastiera');
-    corpo.appendChild(bottone('grande primario', 'Crea', () => {
-      if (!tasto.value) { avvisa('Scegli il tasto da premere'); return; }
+    corpo.appendChild(bottone('grande primario', tr('Crea'), () => {
+      if (!tasto.value) { avvisa(tr('Scegli il tasto da premere')); return; }
       const nomi = modificatori.map(([m]) => m).filter((m) => scelti[m]).concat(tasto.value);
       chiediModifica(Object.assign({
         cosa: 'crea', nome: campo.value || nomi.join('+'), icona: scelta.icona, scorciatoia: nomi.join('+')

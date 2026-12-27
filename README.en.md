@@ -27,13 +27,13 @@
   <a href="#-screenshots">Screenshots</a> ·
   <a href="#-installation">Installation</a> ·
   <a href="#-customizing">Customizing</a> ·
-  <a href="#-whats-new-in-13">What's new</a> ·
+  <a href="#-whats-new-in-14">What's new</a> ·
   <a href="#-security-and-privacy">Security</a> ·
   <a href="#-troubleshooting">Troubleshooting</a> ·
   <a href="#-license">License</a>
 </p>
 
-> **The app itself is in Italian only**, and so are the names used in the configuration file. *Pulsantiera* is Italian for "button panel". This guide gives the Italian labels you will see, with their meaning.
+> **The app is in English and Italian**: it asks which one on first start, and you can change it later in **Settings**. Only the names used in the configuration file are in Italian, and so are the screenshots below. *Pulsantiera* is Italian for "button panel".
 
 ---
 
@@ -64,8 +64,9 @@ No account, no cloud, no ads: phone and PC talk to each other directly.
 | **Monitor** | CPU and graphics card load, free RAM, watts and temperatures, constantly updated |
 | **System** | Lock, suspend, restart or shut down the PC, always with a confirmation |
 | **PC screens** | The phone mirrors one of the PC's monitors, or becomes an additional screen, and you control it with your fingers ([how to use it](#pc-screens-on-the-phone)) |
-| **Guida** ("Guide") | Eleven step-by-step guides and answers to common questions, on the phone and in Italian: **Altro → Guida** |
-| **Bar** | You decide which entries stay within reach and which go under **Altro** ("More") |
+| **Guide** | Eleven step-by-step guides and answers to common questions, on the phone: **More → Guide** |
+| **Language** | English or Italian: you choose on first start, and can change it in **Settings** |
+| **Bar** | You decide which entries stay within reach and which go under **More** |
 | **Appearance** | Portrait, landscape (either way round) or automatic, a choice of colors, black background for AMOLED screens |
 
 <table>
@@ -177,6 +178,8 @@ uv run --isolated python -m pulsantiera
 
 The first time, it downloads the libraries. Then the app opens on the phone and the buttons appear: at that point PC and phone have also exchanged the key they use to encrypt everything.
 
+The first time, the phone also asks which language you want, **Italiano** or **English**: tap one. To change it later open **Settings** and go to **Lingua · Language**.
+
 If you press the phone's **Home** button, Android asks which home screen to use: choose **Pulsantiera** if you want the phone to do only this.
 
 ### 5. Start automatically with Windows
@@ -243,12 +246,12 @@ You will find it in the menu bar. `./avvio_automatico.sh --togli` turns automati
 
 **What is different from Windows.**
 
-- Shortcuts are written with `cmd`, `alt` (Option), `ctrl` and `shift`: `cmd+shift+4`. Apps are given by name: `programma: "Safari"`. There are examples in `config.esempio.mac.yaml`. On first start **Principale** ("Main") also has Claude, ChatGPT, Blender, Word, Visual Studio Code, WhatsApp and Telegram: the ones you do not have are left out.
-- **Volumi** ("Volumes") shows the audio outputs and the microphone: macOS does not allow adjusting individual apps.
+- Shortcuts are written with `cmd`, `alt` (Option), `ctrl` and `shift`: `cmd+shift+4`. Apps are given by name: `programma: "Safari"`. There are examples in `config.esempio.mac.yaml`. On first start **Main** also has Claude, ChatGPT, Blender, Word, Visual Studio Code, WhatsApp and Telegram: the ones you do not have are left out.
+- **Volumes** shows the audio outputs and the microphone: macOS does not allow adjusting individual apps.
 - Temperatures come from the Mac's own sensors, with no other program. They vary from model to model.
 - On a mirrored monitor one finger acts as the mouse, held still it right-clicks, two fingers scroll.
-- **Schermo aggiuntivo** ("Additional screen") and the camera switch are not available.
-- **Accendi il PC** ("Turn on the PC") wakes the Mac from sleep, not when it is shut down.
+- **Additional screen** and the camera switch are not available.
+- **Turn on the PC** wakes the Mac from sleep, not when it is shut down.
 
 ---
 
@@ -263,17 +266,17 @@ You will find it in the menu bar. `./avvio_automatico.sh --togli` turns automati
 - **✕** to delete, with a confirmation
 - **+** to add an app, a website, a ready-made action, a shortcut or a folder; it is always there after the last button, even without pressing and holding
 
-**The entries in the bar.** The bar shows four entries, plus **Altro** ("More") with all the others. To choose which ones:
+**The entries in the bar.** The bar shows four entries, plus **More** with all the others. To choose which ones:
 
-1. Press and hold an entry in the bar, or open **Altro** and tap **Riordina** ("Rearrange").
+1. Press and hold an entry in the bar, or open **More** and tap **Rearrange**.
 2. Drag one entry onto another: they swap places. If you prefer, tap one and then the other.
 3. Close with the **✕**. The order is already saved.
 
-For example, if you use the volumes more than the mouse, drag **Volumi** ("Volumes") onto **Mouse**: Volumi moves to the bar and Mouse goes under **Altro**. The order also applies when you swipe from one page to the next. The PC screens always stay at the end of **Altro**.
+For example, if you use the volumes more than the mouse, drag **Volumes** onto **Mouse**: Volumes moves to the bar and Mouse goes under **More**. The order also applies when you swipe from one page to the next. The PC screens always stay at the end of **More**.
 
 ### From the PC
 
-Everything is in `config.yaml`, including the order of the entries: the first four pages in the file are the ones in the bar. The file is created on first start by copying `config.esempio.yaml` (`config.esempio.mac.yaml` on a Mac). You can also open it from the icon next to the clock, with **Modifica i tasti** ("Edit the buttons"). As soon as you save, the phone updates.
+Everything is in `config.yaml`, including the language (`lingua: en` or `lingua: it`) and the order of the entries: the first four pages in the file are the ones in the bar. The file is created on first start by copying `config.esempio.yaml` (`config.esempio.mac.yaml` on a Mac). You can also open it from the icon next to the clock, with **Edit the buttons**. As soon as you save, the phone updates.
 
 ```yaml
 - id: music
@@ -315,12 +318,16 @@ When a notification arrives the phone stays on the screen you are on: the Claude
 
 ---
 
-## 🆕 What's new in 1.3
+## 🆕 What's new in 1.4
 
 The ready-made app in the `app` folder includes all of this. If you have an earlier version, follow [Updating](#updating): the new one installs over it and your buttons stay where they are.
 
+- **In English too.** On first start the phone asks for the language, Italian or English. It applies to the phone, to the icon next to the PC's clock and to the messages. To change it: **Settings → Lingua · Language**. The names you gave your buttons stay as they are.
+
+## What's new in 1.3
+
 - **It works with a Mac too**, and with Android phones of other brands ([instructions for Mac](#on-a-mac)).
-- **Buttons by screens.** With more than eight buttons, swipe vertically: the others snap into place, eight at a time. To get the previous list back choose **Continua** ("Continuous") in **Impostazioni → Scorrimento** ("Settings → Scrolling").
+- **Buttons by screens.** With more than eight buttons, swipe vertically: the others snap into place, eight at a time. To get the previous list back choose **Continuous** in **Settings → Scrolling**.
 - **Add is always there.** After the last button there is a **+** tile: you no longer need to press and hold.
 - **Full-screen volume.** Press and hold **Audio** and tap + or -. The screen closes by itself after ten seconds without a touch.
 - **Claude Code notifications no longer change the screen.** Its page opens only if you tap the notification.
@@ -332,22 +339,22 @@ The ready-made app in the `app` folder includes all of this. If you have an earl
 
 The phone can show one of the PC's screens in full screen, cursor included. Your touches reach Windows as if they came from a real touchscreen: you can tap, drag and double-tap.
 
-Tap **Altro** ("More") in the bar. Under **Schermi del PC** ("PC screens") you will find two kinds of entries:
+Tap **More** in the bar. Under **PC screens** you will find two kinds of entries:
 
 <p align="center">
-  <img src="docs/schermate/altro.png" width="70%" alt="The Altro sheet: pages at the top, below them the PC screens, with two mirrored monitors and the additional screen">
+  <img src="docs/schermate/altro.png" width="70%" alt="The More sheet: pages at the top, below them the PC screens, with two mirrored monitors and the additional screen">
 </p>
 
 | Entry | What you see | When it helps | What you need |
 |---|---|---|---|
-| **Duplica monitor 1**, **Duplica monitor 2**… ("Mirror monitor 1, 2…") | A **copy** of a monitor you already have. What you touch on the phone happens on that monitor | Seeing and controlling the PC from another part of the room | Nothing else |
-| **Schermo aggiuntivo** ("Additional screen") | A **new** screen, on top of your monitors, where you can move windows | Keeping a chat, music or a document in view without using up your monitors | A free program, installed once |
+| **Mirror monitor 1**, **Mirror monitor 2**… | A **copy** of a monitor you already have. What you touch on the phone happens on that monitor | Seeing and controlling the PC from another part of the room | Nothing else |
+| **Additional screen** | A **new** screen, on top of your monitors, where you can move windows | Keeping a chat, music or a document in view without using up your monitors | A free program, installed once |
 
 To leave, in both cases, press the phone's **Back** button.
 
 #### Mirroring a monitor
 
-Tap **Altro**, then **Duplica monitor 1** or **Duplica monitor 2**. There is one entry for each connected monitor: number 1 is the main one in Windows. If you have only one, the entry is called **Duplica monitor**.
+Tap **More**, then **Mirror monitor 1** or **Mirror monitor 2**. There is one entry for each connected monitor: number 1 is the main one in Windows. If you have only one, the entry is called **Mirror monitor**.
 
 #### Setting up the additional screen (only once)
 
@@ -357,14 +364,14 @@ Windows cannot create a screen that does not exist by itself. A free program by 
 2. Open it and press **Dashboard** in the menu on the left.
 3. In the **Display driver lifecycle** box press **Download & install** and answer **Yes** to the administrator prompt. The monitors may flicker for a few seconds.
 4. Wait until **Driver online** appears at the top. Keep a single virtual screen, as suggested. You can then close the program.
-5. On the phone open **Altro**: within a few seconds **Schermo aggiuntivo** appears.
+5. On the phone open **More**: within a few seconds **Additional screen** appears.
 
 > [!WARNING]
 > This is a driver, a part of Windows that works with the graphics card. Its instructions warn that, in rare cases, a real monitor may stay black after an update, and ask you to remove it before a major graphics card update. See below for how to do that.
 
 #### Using the additional screen
 
-1. Tap **Altro**, then **Schermo aggiuntivo**. In a couple of seconds an empty desktop appears on the phone.
+1. Tap **More**, then **Additional screen**. In a couple of seconds an empty desktop appears on the phone.
 2. Bring a window over from the PC. Drag it with the mouse past the right edge of the last monitor, or select it and press `Win+Shift+→` until it reaches the phone.
 3. Use it with your fingers or with the PC's mouse.
 4. When you are done, press **Back**.
@@ -382,7 +389,7 @@ While it is open you can adjust it in Windows **Settings → System → Display*
 2. Open **Display adapters**, right-click **Virtual Display Driver** and choose **Uninstall device**.
 3. Restart the PC.
 
-If a real monitor stayed black, start Windows in **Safe Mode** and follow the same steps. **Duplica monitor** keeps working without the driver.
+If a real monitor stayed black, start Windows in **Safe Mode** and follow the same steps. **Mirror monitor** keeps working without the driver.
 
 #### Good to know
 
@@ -408,13 +415,13 @@ schermi_pc: false
 
 ### Guides and common questions in the app
 
-Tap **Altro** ("More"), then **Guida** ("Guide") at the top. You will find step-by-step guides, with a button that takes you to the right page, and answers to the most common problems. They are in Italian and also open from **Impostazioni** ("Settings").
+Tap **More**, then **Guide** at the top. You will find step-by-step guides, with a button that takes you to the right page, and answers to the most common problems. They also open from **Settings**.
 
 <p align="center">
   <img src="docs/schermate/guida.png" width="70%" alt="The guide on the phone: Guides and Common questions at the top, the list of guides below">
 </p>
 
-When the PC is off or does not answer, the phone shows «In attesa del PC» ("Waiting for the PC"): there you will find the **Non si collega?** ("Not connecting?") button, with the checks to make.
+When the PC is off or does not answer, the phone shows “Waiting for the PC”: there you will find the **Not connecting?** button, with the checks to make.
 
 ### Building the app yourself
 
@@ -461,27 +468,27 @@ Good to know:
 
 ## 🩹 Troubleshooting
 
-You can also find these on the [website](https://capp8.github.io/pulsantiera-s7/en/#faq), and in Italian on the phone, in **Altro → Guida**.
+You can also find these on the [website](https://capp8.github.io/pulsantiera-s7/en/#faq), and on the phone, in **More → Guide**.
 
 | What you see | What to do |
 |---|---|
-| «In attesa del PC…» ("Waiting for the PC…") | Check that the icon is there next to the clock, then unplug the cable and plug it back in |
-| «installa l'app» ("install the app") in the program | The app is missing or outdated: repeat step 3 |
+| “Waiting for the PC…” | Check that the icon is there next to the clock, then unplug the cable and plug it back in |
+| “install the app” in the program | The app is missing or outdated: repeat step 3 |
 | `unauthorized` in `adb devices` | Accept the question on the phone's screen |
 | It does not connect over Wi-Fi | Connect the cable for thirty seconds: the phone's address may have changed |
-| «Finestra di amministratore» ("Administrator window") | Windows does not accept simulated clicks and keys in windows running as administrator |
+| “Administrator window” | Windows does not accept simulated clicks and keys in windows running as administrator |
 | On a Mac, clicks and keys that do nothing | Grant the **Accessibility** permission ([how to](#on-a-mac)) and restart Pulsantiera |
 | On Windows, shortcuts that do nothing | Start it with `uv run --isolated`: on some drives Windows reduces the program's privileges |
-| The PC screens are not in **Altro** ("More") | You need app 1.2 or later: follow [Updating](#updating). If you already have it, check that `config.yaml` does not contain `schermi_pc: false` |
-| **Altro** shows **Duplica monitor** ("Mirror monitor") but not **Schermo aggiuntivo** ("Additional screen") | It must be [set up once](#setting-up-the-additional-screen-only-once). If you already did, open Virtual Driver Control and check that **Driver online** is shown at the top |
+| The PC screens are not in **More** | You need app 1.2 or later: follow [Updating](#updating). If you already have it, check that `config.yaml` does not contain `schermi_pc: false` |
+| **More** shows **Mirror monitor** but not **Additional screen** | It must be [set up once](#setting-up-the-additional-screen-only-once). If you already did, open Virtual Driver Control and check that **Driver online** is shown at the top |
 | One of your monitors is missing | Press `Win+P` and choose **Extend** |
 | I cannot find a window that was on the additional screen | Wait two minutes after closing it: the window returns to another monitor by itself |
 | Installing the driver mentions `VCRUNTIME140.dll` | Install **Visual C++ Redistributable** from the Microsoft website, then try again |
-| «Gli schermi del PC sono cambiati» ("The PC screens have changed") | A monitor was moved, disconnected or resized: open the screen again from **Altro** ("More") |
-| «Il PC non riesce ad accendere lo schermo aggiuntivo» ("The PC cannot turn on the additional screen") | Open Virtual Driver Control and check that **Driver online** is shown at the top |
+| “The PC screens have changed” | A monitor was moved, disconnected or resized: open the screen again from **More** |
+| “The PC cannot turn on the additional screen” | Open Virtual Driver Control and check that **Driver online** is shown at the top |
 | A Netflix movie looks black | It is the copy protection of streaming video: the phone cannot show it |
-| «Il PC non riesce a mandare lo schermo» ("The PC cannot send the screen") | Unlock the PC and open the screen again |
-| You want to leave the app | **Back** button → **Schermata Home di Android** ("Android home screen") or **Impostazioni di Android** ("Android settings") |
+| “The PC cannot send the screen” | Unlock the PC and open the screen again |
+| You want to leave the app | **Back** button → **Android home screen** or **Android settings** |
 
 The automatic start log is in `registro.log`.
 

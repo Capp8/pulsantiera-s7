@@ -15,6 +15,7 @@ from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
 from . import MAC, siti
 from .configurazione import Config, ErroreConfig, da_testo
+from .lingua import LINGUE, tr
 
 PRONTE = {
     "play": {"nome": "Play / Pausa", "icona": "play", "scorciatoia": "play"},
@@ -124,7 +125,7 @@ def _nome(richiesta: dict, predefinito: str = "") -> str:
     nome = richiesta.get("nome", predefinito)
     nome = " ".join(nome.split()) if isinstance(nome, str) else ""
     if not 0 < len(nome) <= 40:
-        raise ErroreConfig("Scrivi un nome, al massimo 40 caratteri")
+        raise ErroreConfig(tr("Scrivi un nome, al massimo 40 caratteri", "Type a name, 40 characters at most"))
     return nome
 
 
@@ -143,7 +144,7 @@ def _trova(dati, id_) -> tuple[CommentedSeq, int]:
     for elenco, i in _tutti(dati):
         if elenco[i]["id"] == id_:
             return elenco, i
-    raise ErroreConfig("Quel pulsante non c'è più")
+    raise ErroreConfig(tr("Quel pulsante non c'è più", "That button is no longer there"))
 
 
 def _contenitore(dati, richiesta: dict) -> CommentedSeq:
@@ -152,13 +153,13 @@ def _contenitore(dati, richiesta: dict) -> CommentedSeq:
         elenco, i = _trova(dati, richiesta["cartella"])
         cartella = elenco[i]
         if "tasti" not in cartella:
-            raise ErroreConfig("Quella non è una cartella")
+            raise ErroreConfig(tr("Quella non è una cartella", "That is not a folder"))
         if cartella["tasti"] is None:
             cartella["tasti"] = CommentedSeq()
         return cartella["tasti"]
     pagina = dati["pagine"].get(richiesta.get("pagina"))
     if pagina is None or "tasti" not in pagina:
-        raise ErroreConfig("Quella pagina non contiene pulsanti")
+        raise ErroreConfig(tr("Quella pagina non contiene pulsanti", "That page has no buttons"))
     return pagina["tasti"]
 
 
@@ -166,7 +167,7 @@ def _ordina(dati, richiesta: dict, _) -> None:
     elenco, ids = _contenitore(dati, richiesta), richiesta.get("ids")
     per_id = {t["id"]: t for t in elenco}
     if not isinstance(ids, list) or sorted(map(str, ids)) != sorted(per_id):
-        raise ErroreConfig("I pulsanti sono cambiati nel frattempo, riprova")
+        raise ErroreConfig(tr("I pulsanti sono cambiati nel frattempo, riprova", "The buttons changed in the meantime, try again"))
     # Si assegna posto per posto: i commenti legati all'elenco non si perdono.
     for i, id_ in enumerate(ids):
         elenco[i] = per_id[id_]
@@ -176,7 +177,7 @@ def _ordina_pagine(dati, richiesta: dict, _) -> None:
     """Le prime pagine sono quelle nella barra del telefono, le altre stanno in "Altro"."""
     pagine, ids = dati["pagine"], richiesta.get("ids")
     if not isinstance(ids, list) or sorted(map(str, ids)) != sorted(pagine):
-        raise ErroreConfig("Le voci sono cambiate nel frattempo, riprova")
+        raise ErroreConfig(tr("Le voci sono cambiate nel frattempo, riprova", "The entries changed in the meantime, try again"))
     for id_ in ids:
         pagine.move_to_end(id_)
 
@@ -187,7 +188,7 @@ def _sposta(dati, richiesta: dict, _) -> None:
     if arrivo is elenco:
         return
     if "tasti" in elenco[i] and richiesta.get("cartella") is not None:
-        raise ErroreConfig("Una cartella non può stare dentro un'altra")
+        raise ErroreConfig(tr("Una cartella non può stare dentro un'altra", "A folder cannot go inside another one"))
     arrivo.append(elenco.pop(i))
     _togli_vuota(dati, elenco)
 
@@ -208,9 +209,9 @@ def _raggruppa(dati, richiesta: dict, _) -> None:
     arrivo, j = _trova(dati, richiesta.get("su"))
     sotto = arrivo[j]
     if elenco[i] is sotto or not any(arrivo is p.get("tasti") for p in dati["pagine"].values()):
-        raise ErroreConfig("Qui non si può creare una cartella")
+        raise ErroreConfig(tr("Qui non si può creare una cartella", "You cannot create a folder here"))
     if "tasti" in elenco[i] or "tasti" in sotto:
-        raise ErroreConfig("Una cartella non può stare dentro un'altra")
+        raise ErroreConfig(tr("Una cartella non può stare dentro un'altra", "A folder cannot go inside another one"))
     nome = _nome(richiesta, "Cartella")
     usati = {e[k]["id"] for e, k in _tutti(dati)}
     sopra = elenco.pop(i)
@@ -226,12 +227,12 @@ def _crea(dati, richiesta: dict, programmi: dict[str, dict]) -> None:
     if "programma" in richiesta:
         scelto = programmi.get(richiesta["programma"])
         if not scelto:
-            raise ErroreConfig("Programma non trovato sul PC")
+            raise ErroreConfig(tr("Programma non trovato sul PC", "App not found on the PC"))
         voce = {k: v for k, v in scelto.items() if v}
         voce["nome"] = _nome(richiesta, scelto["nome"][:40])
     elif "pronta" in richiesta:
         if richiesta["pronta"] not in PRONTE:
-            raise ErroreConfig("Azione sconosciuta")
+            raise ErroreConfig(tr("Azione sconosciuta", "Unknown action"))
         voce = dict(PRONTE[richiesta["pronta"]])
         voce["nome"] = _nome(richiesta, voce["nome"])
     elif "sito" in richiesta:
@@ -245,7 +246,7 @@ def _crea(dati, richiesta: dict, programmi: dict[str, dict]) -> None:
         voce["scorciatoia"] = richiesta["scorciatoia"]
     else:
         if richiesta.get("cartella") is not None:
-            raise ErroreConfig("Una cartella non può stare dentro un'altra")
+            raise ErroreConfig(tr("Una cartella non può stare dentro un'altra", "A folder cannot go inside another one"))
         voce = {"nome": _nome(richiesta), "icona": richiesta.get("icona", "cartella")}
         voce["tasti"] = CommentedSeq()
     usati = {elenco[i]["id"] for elenco, i in _tutti(dati)}
@@ -272,6 +273,12 @@ def _cambia(dati, richiesta: dict, _) -> None:
             tasto["icona"] = richiesta["icona"]
 
 
+def _lingua(dati, richiesta: dict, _) -> None:
+    if richiesta.get("lingua") not in LINGUE:
+        raise ErroreConfig(tr("Lingua sconosciuta", "Unknown language"))
+    dati["lingua"] = richiesta["lingua"]
+
+
 def _elimina(dati, richiesta: dict, _) -> None:
     elenco, i = _trova(dati, richiesta.get("id"))
     del elenco[i]
@@ -280,7 +287,7 @@ def _elimina(dati, richiesta: dict, _) -> None:
 
 OPERAZIONI = {
     "ordina": _ordina, "ordina_pagine": _ordina_pagine, "sposta": _sposta, "raggruppa": _raggruppa,
-    "crea": _crea, "cambia": _cambia, "elimina": _elimina,
+    "crea": _crea, "cambia": _cambia, "elimina": _elimina, "lingua": _lingua,
 }  # fmt: skip
 
 
@@ -291,11 +298,11 @@ def applica(percorso: Path, richiesta: dict, programmi: dict[str, dict]) -> Conf
     dati = _yaml().load(prima)
     cosa = richiesta.get("cosa")
     if not isinstance(cosa, str) or cosa not in OPERAZIONI:
-        raise ErroreConfig("Modifica sconosciuta")
+        raise ErroreConfig(tr("Modifica sconosciuta", "Unknown change"))
     try:
         OPERAZIONI[cosa](dati, richiesta, programmi)
     except (TypeError, KeyError):  # valori di tipo sbagliato nel messaggio
-        raise ErroreConfig("Modifica non valida") from None
+        raise ErroreConfig(tr("Modifica non valida", "Invalid change")) from None
     uscita = io.StringIO()
     _yaml().dump(dati, uscita)
     dopo = uscita.getvalue()

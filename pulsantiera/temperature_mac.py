@@ -4,6 +4,7 @@ import platform
 
 from . import sensori_mac
 from .letture import scheda
+from .lingua import tr
 
 # Mac con processore Intel: vicino alla CPU, dentro, scheda grafica.
 SMC_CPU, SMC_GPU = ("TC0P", "TC0D", "TC0E", "TC0F"), ("TG0P", "TG0D")
@@ -24,15 +25,16 @@ def leggi() -> list[dict]:
     letti = sensori_mac.gradi()
     if platform.machine() == "arm64":
         chip = _piu_caldo(letti, *CHIP)
-        righe = [scheda("CPU", "cpu", chip, "" if chip is None else "CPU e grafica, punto più caldo", 85, 100)]
+        dove = tr("CPU e grafica, punto più caldo", "CPU and graphics, hottest point")
+        righe = [scheda("CPU", "cpu", chip, "" if chip is None else dove, 85, 100)]
     else:
         righe = [scheda("CPU", "cpu", _smc(SMC_CPU), "", 85, 100)]
         grafica = _smc(SMC_GPU)
         if grafica is not None:
-            righe.append(scheda("Scheda video", "gpu", grafica, "", 85, 100))
+            righe.append(scheda(tr("Scheda video", "Graphics card"), "gpu", grafica, "", 85, 100))
     disco, batteria = _piu_caldo(letti, "NAND"), _piu_caldo(letti, "gas gauge battery")
     if disco is not None:
-        righe.append(scheda("SSD", "disco", disco, "disco interno", 65, 80))
+        righe.append(scheda("SSD", "disco", disco, tr("disco interno", "internal drive"), 65, 80))
     if batteria is not None:
-        righe.append(scheda("Batteria", "avvia", batteria, "batteria del Mac", 40, 45))
+        righe.append(scheda(tr("Batteria", "Battery"), "avvia", batteria, tr("batteria del Mac", "Mac battery"), 40, 45))
     return righe

@@ -10,12 +10,15 @@ from Foundation import NSObject
 from libdispatch import dispatch_queue_create
 
 from . import mac
+from .lingua import tr
 
 FPS = 30
 ATTESA = 8  # secondi concessi a macOS per la prima immagine
-PERMESSO = (
+PERMESSO = (  # nelle due lingue
     "Dai alla pulsantiera il permesso in Impostazioni di Sistema, Privacy e sicurezza, "
-    "Registrazione schermo, poi riavviala"
+    "Registrazione schermo, poi riavviala",
+    "Grant Pulsantiera the permission in System Settings, Privacy & Security, "
+    "Screen Recording, then restart it",
 )
 
 
@@ -59,7 +62,7 @@ class Foto:
     def __init__(self, riquadro: tuple[int, int, int, int]):
         # Se il permesso manca, la prima volta macOS lo chiede.
         if not Quartz.CGPreflightScreenCaptureAccess() and not Quartz.CGRequestScreenCaptureAccess():
-            raise PermissionError(PERMESSO)
+            raise PermissionError(tr(*PERMESSO))
         self.indirizzo = None
         self._numero = 0
         self._errore = None

@@ -2,6 +2,7 @@
 
 import time
 
+from .lingua import tr
 from .piattaforma import scrivania
 
 MASSIMO_PIXEL = 4000
@@ -33,7 +34,7 @@ class Telecomando:
             self._prossimo_controllo = time.monotonic() + 1
             if scrivania.finestra_protetta():
                 self._prossimo_controllo += 10
-                return scrivania.AVVISO
+                return tr(*scrivania.AVVISO)
         return None
 
     def _mouse(self, m: dict) -> bool:

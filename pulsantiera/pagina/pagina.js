@@ -2,10 +2,13 @@
 'use strict';
 
 const TOKEN = document.querySelector('meta[name="token"]').content;
-const TESTI = { fermo: '', in_corso: 'in corso…', ok: 'riuscito', errore: 'errore', acceso: '', spento: '' };
+const TESTI = { fermo: '', in_corso: tr('in corso…'), ok: tr('riuscito'), errore: tr('errore'), acceso: '', spento: '' };
 const SPIE = { acceso: 'ON', spento: 'OFF' };
 const pagine = trova('pagine');
+trova('attesa').firstChild.data = tr('In attesa del PC…');
+trova('attesa').lastChild.textContent = tr('Quando il PC è acceso e la pulsantiera è avviata, il telefono si ricollega da solo.');
 const barra = trova('barra');
+barra.setAttribute('aria-label', tr('Pagine'));
 
 /* Ciò che il PC ha mandato e ciò che si sta guardando. */
 const vista = {
@@ -75,7 +78,7 @@ function creaTasto(t) {
   const togli = crea('span', 'togli');
   togli.appendChild(creaSegno('chiudi'));
   togli.setAttribute('role', 'button');
-  togli.setAttribute('aria-label', 'Elimina ' + t.nome);
+  togli.setAttribute('aria-label', tr('Elimina {nome}', { nome: t.nome }));
   togli.addEventListener('pointerdown', (e) => e.stopPropagation()); // non è una presa
   togli.addEventListener('click', (e) => { e.stopPropagation(); vibra(); chiediElimina(t); });
   tasto.appendChild(togli);
@@ -119,7 +122,7 @@ function mostra(tasto, t) {
   tasto.className = 'tasto ' + (t.tasti ? 'raccoglie' : t.stato) + copia;
   tasto.querySelector('.spia').textContent = (!t.tasti && SPIE[t.stato]) || '';
   tasto.querySelector('.dettaglio').textContent = t.tasti
-    ? t.tasti.length + (t.tasti.length === 1 ? ' pulsante' : ' pulsanti')
+    ? tr(t.tasti.length === 1 ? '{n} pulsante' : '{n} pulsanti', { n: t.tasti.length })
     : [TESTI[t.stato], t.dettaglio].filter(Boolean).join(' · ');
 }
 
@@ -127,7 +130,7 @@ function mostra(tasto, t) {
 function creaAggiungi() {
   const nuovo = crea('button', 'aggiungi');
   nuovo.appendChild(creaSegno('piu'));
-  nuovo.appendChild(crea('span', 'scritte', 'Aggiungi'));
+  nuovo.appendChild(crea('span', 'scritte', tr('Aggiungi')));
   nuovo.addEventListener('pointerdown', () => { nuovo.dataset.tenuto = ''; });
   nuovo.addEventListener('click', () => {
     if (nuovo.dataset.tenuto) return; // il dito ha solo fermato la lista
@@ -323,11 +326,11 @@ function apriCartella(id) {
   const capo = crea('div', 'capo-cartella');
   const torna = bottone('tondo', '', chiudiCartella, 'indietro');
   torna.id = 'torna';
-  torna.setAttribute('aria-label', 'Torna alla pagina');
+  torna.setAttribute('aria-label', tr('Torna alla pagina'));
   capo.appendChild(torna);
   capo.appendChild(crea('h2', '', cartella.nome));
   const matita = bottone('tondo rinomina', '', () => { vibra(); foglioNome(cartella); }, 'matita');
-  matita.setAttribute('aria-label', 'Nome e icona della cartella');
+  matita.setAttribute('aria-label', tr('Nome e icona della cartella'));
   capo.appendChild(matita);
   const g = crea('div', 'griglia');
   g.dataset.cartella = id;
@@ -335,7 +338,7 @@ function apriCartella(id) {
   zona.appendChild(capo);
   zona.appendChild(g);
   if (!cartella.tasti.length) {
-    g.insertBefore(vuoto('cartella', 'Cartella vuota. Aggiungi un pulsante, oppure trascinane uno sulla cartella dalla pagina.'), g.firstChild);
+    g.insertBefore(vuoto('cartella', tr('Cartella vuota. Aggiungi un pulsante, oppure trascinane uno sulla cartella dalla pagina.')), g.firstChild);
     g.classList.add('senza-tasti');
   }
   zona.hidden = false;
@@ -358,12 +361,13 @@ COSTRUISCI.tasti = (pagina, p) => {
 /* --- Volumi --- */
 
 function creaVolume(r) {
+  const nome = tr(r.nome); // solo "Suoni di sistema" ha una traduzione
   const principale = r.dove === 'uscita principale'; // il volume di tutto il PC: in cima, più grande
   const riga = crea('section');
   const zittisci = crea('button', 'zittisci');
   const corpo = crea('div', 'corpo');
   const testa = crea('div', 'testa');
-  const titolo = crea('span', 'titolo', principale ? 'Volume del PC' : r.nome);
+  const titolo = crea('span', 'titolo', principale ? tr('Volume del PC') : nome);
   const valore = crea('span', 'valore');
   const c = crea('input');
   const v = { riga: riga, cursore: c, valore: valore, zittisci: zittisci, fino: 0,
@@ -378,13 +382,13 @@ function creaVolume(r) {
     zittisci.appendChild(audio);
   }
   zittisci.addEventListener('click', () => { vibra(); manda({ volume: r.id, muto: true }); });
-  titolo.appendChild(crea('span', 'dove', principale ? r.nome : r.dove));
+  titolo.appendChild(crea('span', 'dove', principale ? nome : tr(r.dove)));
   testa.appendChild(titolo);
   testa.appendChild(valore);
   c.type = 'range';
   c.min = 0;
   c.max = 100;
-  c.setAttribute('aria-label', 'Volume ' + r.nome);
+  c.setAttribute('aria-label', tr('Volume {nome}', { nome: nome }));
   seguiCursore(c, () => {
     // Mentre si trascina comanda il dito, non il valore che arriva dal PC.
     v.fino = Date.now() + 1500;
@@ -406,7 +410,7 @@ function creaVolume(r) {
 function scriviLivello(v, livello) {
   v.cursore.value = livello;
   v.cursore.style.setProperty('--pieno', livello + '%');
-  v.valore.textContent = v.muto ? 'muto' : livello + '%';
+  v.valore.textContent = v.muto ? tr('muto') : livello + '%';
 }
 
 /* Ricrea le righe solo se cambia l'elenco: così un dito già appoggiato non le perde. */
@@ -430,12 +434,12 @@ AGGIORNA.volumi = (pagina, righe) => {
   const uscite = righe.filter((r) => r.dove.indexOf('uscita') === 0).length;
   pagina.classList.toggle('una-uscita', uscite < 2);
   const volumi = seCambia(pagina, righe, (r) => r.id + r.nome + r.logo + r.dove, creaVolume,
-    () => vuoto('audio', 'Lettura dei volumi…'));
+    () => vuoto('audio', tr('Lettura dei volumi…')));
   righe.forEach((r) => {
     const v = volumi[r.id];
     v.muto = r.muto;
     v.riga.className = v.classe + (r.muto ? ' muto' : '');
-    v.zittisci.setAttribute('aria-label', (r.muto ? 'Riattiva ' : 'Silenzia ') + r.nome);
+    v.zittisci.setAttribute('aria-label', tr(r.muto ? 'Riattiva {nome}' : 'Silenzia {nome}', { nome: tr(r.nome) }));
     scriviLivello(v, Date.now() < v.fino ? Number(v.cursore.value) : r.livello);
   });
 };
@@ -465,7 +469,7 @@ function foglioVolume() {
   const ferma = () => { clearTimeout(ancora); clearInterval(ancora); };
   let sparisce = null;
   const aspetta = () => { clearTimeout(sparisce); sparisce = setTimeout(chiudiFoglio, VOLUME_RESTA); };
-  const tasti = [['meno', 'Abbassa il volume', -5], ['piu', 'Alza il volume', 5]].map(([segno, nome, passo]) => {
+  const tasti = [['meno', tr('Abbassa il volume'), -5], ['piu', tr('Alza il volume'), 5]].map(([segno, nome, passo]) => {
     const b = bottone('alza', '', () => {}, segno);
     b.setAttribute('aria-label', nome);
     const muovi = () => { aspetta(); vibra(8); manda({ alza: passo }); };
@@ -489,7 +493,7 @@ function foglioVolume() {
   mostraVolume = (m) => {
     const si = m.livello !== null;
     foglio.classList.toggle('zitto', !si || m.muto);
-    numero.textContent = !si ? 'Questa uscita non si regola da qui' : m.muto ? 'Muto' : m.livello + '%';
+    numero.textContent = !si ? tr('Questa uscita non si regola da qui') : m.muto ? tr('Muto') : m.livello + '%';
     numero.classList.toggle('spiega', !si);
     linea1.hidden = !si;
     pieno.style.width = (m.livello || 0) + '%';
@@ -525,7 +529,7 @@ function creaScheda(r) {
   riga.appendChild(apri);
   if (r.id.indexOf('finestra-') !== 0) {
     const x = bottone('tondo', '', () => { vibra(); manda({ scheda: r.id, chiudi: true }); }, 'chiudi');
-    x.setAttribute('aria-label', 'Chiudi la scheda');
+    x.setAttribute('aria-label', tr('Chiudi la scheda'));
     riga.appendChild(x);
   }
   return { riga: riga, lettera: lettera, titolo: titolo, sito: sito };
@@ -533,9 +537,9 @@ function creaScheda(r) {
 
 COSTRUISCI.schede = (pagina) => {
   const comandi = crea('div', 'comandi');
-  [['nuova', 'piu', 'Nuova', 'Nuova scheda'], ['riapri', 'annulla', 'Riapri', 'Riapri l\'ultima chiusa'],
-    ['indietro', 'indietro', 'Indietro', 'Pagina indietro'], ['avanti', 'avanti', 'Avanti', 'Pagina avanti'],
-    ['ricarica', 'riavvia', 'Ricarica', 'Ricarica la pagina']].forEach(([comando, segno, nome, intero]) => {
+  [['nuova', 'piu', tr('Nuova'), tr('Nuova scheda')], ['riapri', 'annulla', tr('Riapri'), tr('Riapri l\'ultima chiusa')],
+    ['indietro', 'indietro', tr('Indietro'), tr('Pagina indietro')], ['avanti', 'avanti', tr('Avanti'), tr('Pagina avanti')],
+    ['ricarica', 'riavvia', tr('Ricarica'), tr('Ricarica la pagina')]].forEach(([comando, segno, nome, intero]) => {
     const b = bottone('', nome, () => { vibra(); manda({ browser: comando }); }, segno);
     b.setAttribute('aria-label', intero);
     comandi.appendChild(b);
@@ -549,13 +553,13 @@ AGGIORNA.schede = (pagina, righe) => {
   pagina.querySelectorAll('.comandi button').forEach((b) => { b.disabled = !righe.length; }); // senza Chrome non farebbero nulla
   const finestre = new Set(righe.map((r) => r.finestra)).size;
   const schede = seCambia(elenco, righe, (r) => r.id, creaScheda,
-    () => vuoto('schede', 'Nessuna scheda aperta. Quando apri Chrome sul PC le trovi qui.'));
+    () => vuoto('schede', tr('Nessuna scheda aperta. Quando apri Chrome sul PC le trovi qui.')));
   righe.forEach((r) => {
     const s = schede[r.id];
     const d = dividi(r.titolo);
     const chi = d.sito || d.titolo;
     s.titolo.textContent = d.titolo;
-    s.sito.textContent = [d.sito, finestre > 1 ? 'finestra ' + r.finestra : '', r.suono ? 'audio' : ''].filter(Boolean).join(' · ');
+    s.sito.textContent = [d.sito, finestre > 1 ? tr('finestra {n}', { n: r.finestra }) : '', r.suono ? tr('audio') : ''].filter(Boolean).join(' · ');
     s.lettera.textContent = (chi.match(/[\p{L}\p{N}]/u) || ['·'])[0].toUpperCase();
     let somma1 = 0;
     for (let i = 0; i < chi.length; i++) somma1 += chi.charCodeAt(i);
@@ -600,7 +604,7 @@ COSTRUISCI.temperature = (pagina) => {
 
 AGGIORNA.carichi = (pagina, righe) => {
   const zona = pagina.querySelector('.indicatori');
-  const elementi = seCambia(zona, righe, (r) => r.id, creaIndicatore, () => vuoto('indicatori', 'Lettura dei sensori…'));
+  const elementi = seCambia(zona, righe, (r) => r.id, creaIndicatore, () => vuoto('indicatori', tr('Lettura dei sensori…')));
   righe.forEach((r) => {
     const e = elementi[r.id];
     const d = linea(r.id, r.percento);
@@ -626,12 +630,12 @@ function creaTermometro(r) {
 AGGIORNA.temperature = (pagina, righe) => {
   righe.forEach((r, i) => { r.id = i; }); // due dischi possono avere lo stesso nome
   const elementi = seCambia(pagina.querySelector('.gradi-elenco'), righe, (r) => r.nome + r.icona, creaTermometro,
-    () => vuoto('termometro', 'Lettura delle temperature…'));
+    () => vuoto('termometro', tr('Lettura delle temperature…')));
   righe.forEach((r) => {
     const t = elementi[r.id];
     t.riga.className = 'termometro ' + r.stato;
     t.dettaglio.textContent = r.dettaglio;
-    t.gradi.textContent = r.gradi === null ? 'n.d.' : r.gradi + '°';
+    t.gradi.textContent = r.gradi === null ? tr('n.d.') : r.gradi + '°';
     t.scala.hidden = r.gradi === null;
     t.pieno.style.width = Math.max(2, Math.min(100, (r.gradi - 20) / 0.8)) + '%';
   });
@@ -650,15 +654,15 @@ function disegnaTestata() {
   const p = vista.pagine[vista.attuale];
   const zona = trova('info');
   const azioni = trova('azioni-modifica');
-  trova('titolo').textContent = modifica.attiva ? 'Modifica' : p ? p.nome : '';
+  trova('titolo').textContent = modifica.attiva ? tr('Modifica') : p ? p.nome : '';
   zona.hidden = modifica.attiva;
   azioni.hidden = !modifica.attiva;
   if (modifica.attiva) {
     azioni.textContent = '';
     const nuovo = bottone('tondo', '', () => { vibra(); foglioNuovo(); }, 'piu');
-    nuovo.setAttribute('aria-label', 'Aggiungi');
+    nuovo.setAttribute('aria-label', tr('Aggiungi'));
     azioni.appendChild(nuovo);
-    azioni.appendChild(bottone('piccolo primario', 'Fine', () => { vibra(); chiudiModifica(); }));
+    azioni.appendChild(bottone('piccolo primario', tr('Fine'), () => { vibra(); chiudiModifica(); }));
     return;
   }
   zona.textContent = '';
@@ -671,7 +675,7 @@ function disegnaTestata() {
   }
   if (i.via) {
     const segno = creaSegno(i.via === 'cavo' ? 'cavo' : 'wifi');
-    segno.setAttribute('aria-label', 'Collegato via ' + i.via);
+    segno.setAttribute('aria-label', tr('Collegato via {via}', { via: tr(i.via) }));
     zona.appendChild(segno);
   }
   if (i.batteria !== null && i.batteria !== undefined) {
@@ -766,8 +770,8 @@ function schermi() {
 
 /* Le parole sono quelle di Windows: chi duplica vede lo stesso monitor, chi aggiunge ne ha uno in più. */
 function nomeSchermo(n) {
-  if (schermi()[n] === 'aggiuntivo') return 'Schermo aggiuntivo';
-  return schermi().filter((tipo) => tipo === 'copia').length > 1 ? 'Duplica monitor ' + (n + 1) : 'Duplica monitor';
+  if (schermi()[n] === 'aggiuntivo') return tr('Schermo aggiuntivo');
+  return schermi().filter((tipo) => tipo === 'copia').length > 1 ? tr('Duplica monitor {n}', { n: n + 1 }) : tr('Duplica monitor');
 }
 
 /* Nella barra stanno al massimo cinque voci, con il nome: le prime quattro pagine di config.yaml
@@ -799,7 +803,7 @@ function disegnaBarra() {
     linguetta(vista.pagine[i].nome, vista.pagine[i].icona, () => vaiA(i, true)).dataset.indice = i;
   });
   if (!modifica.attiva && (indici.length < vista.pagine.length || schermi().length)) {
-    linguetta('Altro', 'altro', foglioAltro).id = 'altro';
+    linguetta(tr('Altro'), 'altro', foglioAltro).id = 'altro';
   }
   segnaBarra();
 }
@@ -826,7 +830,7 @@ function creaTessera(nome, icona, segni) {
 
 function foglioAltro() {
   const barra1 = inBarra();
-  apriFoglio('Altro', (corpo) => {
+  apriFoglio(tr('Altro'), (corpo) => {
     let mosaico;
     const zona = (titolo, classe) => {
       if (schermi().length) corpo.appendChild(crea('h3', '', titolo));
@@ -844,7 +848,7 @@ function foglioAltro() {
       mosaico.appendChild(t);
       return t;
     };
-    zona('Pagine', '');
+    zona(tr('Pagine'), '');
     vista.pagine.forEach((p, i) => {
       if (barra1.indexOf(i) >= 0) return;
       tessera(p.nome, p.icona, (i === vista.attuale ? ' scelto' : '') + (i === vista.novita ? ' novita' : ''), () => {
@@ -852,15 +856,15 @@ function foglioAltro() {
         if (ora >= 0) vaiA(ora, false);
       });
     });
-    if (schermi().length) zona('Schermi del PC', 'schermi');
+    if (schermi().length) zona(tr('Schermi del PC'), 'schermi');
     schermi().forEach((tipo, n) => {
       const copia = tipo === 'copia';
       tessera(nomeSchermo(n), copia ? 'duplica' : 'schermo_aggiunto', '', () => window.Telefono.schermo(n + 1))
-        .lastChild.appendChild(crea('span', 'spiega', copia ? 'Vedi e tocchi lo stesso monitor' : 'Spazio in più per le finestre'));
+        .lastChild.appendChild(crea('span', 'spiega', copia ? tr('Vedi e tocchi lo stesso monitor') : tr('Spazio in più per le finestre')));
     });
     trova('foglio').className = 'largo';
-    nelTitolo(bottone('piccolo', 'Guida', () => { vibra(); foglioGuida(); }));
-    nelTitolo(bottone('piccolo', 'Riordina', () => { vibra(); foglioOrdine(); }));
+    nelTitolo(bottone('piccolo', tr('Guida'), () => { vibra(); foglioGuida(); }));
+    nelTitolo(bottone('piccolo', tr('Riordina'), () => { vibra(); foglioOrdine(); }));
   });
 }
 
@@ -885,6 +889,7 @@ function creaPagine(m) {
   const schermata = vecchia ? vecchia.schermata : 0;
   vista.pagine = m.pagine;
   vista.mac = m.sistema === 'macos';
+  vista.lingua = m.lingua; // null: nessuno l'ha ancora scelta
   vista.info = m.info || {};
   vista.tasti = {};
   storia = m.carichi.storia;
@@ -1028,7 +1033,7 @@ function mostraConto(m) {
   if (!contoAperto) {
     apriPopup(m.nome, (corpo) => {
       corpo.appendChild(crea('p', 'conto'));
-      corpo.appendChild(bottone('grande', 'Annulla', () => manda({ annulla: true })));
+      corpo.appendChild(bottone('grande', tr('Annulla'), () => manda({ annulla: true })));
     }, () => { contoAperto = false; manda({ annulla: true }); });
     contoAperto = true;
   }
@@ -1054,7 +1059,10 @@ manda = (messaggio) => {
 ws.onmessage = (evento) => {
   const m = JSON.parse(evento.data);
   if (m.tipo === 'pagine') {
+    if (m.lingua && m.lingua !== LINGUA) { location.reload(); return; } // scelta adesso: tutti i testi cambiano
     creaPagine(m);
+    if (m.lingua === null) chiediLingua();
+    else if (m.lingua && window.Telefono && window.Telefono.lingua) window.Telefono.lingua(m.lingua);
     if (window.Telefono && m.mac) window.Telefono.ricordaPc(m.mac);
     trova('attesa').hidden = true;
   } else if (m.tipo === 'stato') {

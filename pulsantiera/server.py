@@ -19,10 +19,11 @@ from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import MAC, claude, interruttori, loghi, modifiche, schermo, sistema, siti, vassoio
+from . import MAC, claude, interruttori, lingua, loghi, modifiche, schermo, sistema, siti, vassoio
 from .azioni import Tasto, esegui
 from .configurazione import Config, ErroreConfig, carica
 from .letture import scheda
+from .lingua import tr
 from .piattaforma import audio, carichi, programmi, schede, schermo_virtuale, scrivania, temperature
 from .telecomando import Telecomando
 from .telefono import Telefono
@@ -35,6 +36,7 @@ CARTELLA = Path(__file__).parent / "pagina"
 FILE_PAGINA = {
     "stile.css": "text/css",
     "icone.js": "text/javascript",
+    "inglese.js": "text/javascript",
     "base.js": "text/javascript",
     "telecomando.js": "text/javascript",
     "impostazioni.js": "text/javascript",
@@ -84,6 +86,10 @@ def usa(nuova: Config) -> None:
     global config, stati
     config = nuova
     telefono.wifi = nuova.wifi
+    if lingua.usa(nuova.lingua):
+        for righe in letture.values():  # nella lingua di prima
+            righe.clear()
+        vassoio.aggiorna()
     stati = {id_: stati.get(id_, {"stato": "fermo", "dettaglio": ""}) for id_, t in nuova.tasti.items() if t.tasti is None}
 
 
@@ -105,9 +111,9 @@ async def segui_config() -> None:
         try:
             usa(carica(FILE_CONFIG))
         except ErroreConfig as errore:
-            log.error("config.yaml non valido, restano i tasti di prima: %s", errore)
+            log.error(tr("config.yaml non valido, restano i tasti di prima: %s", "invalid config.yaml, keeping the previous buttons: %s"), errore)
             continue
-        log.info("config.yaml ricaricato")
+        log.info(tr("config.yaml ricaricato", "config.yaml reloaded"))
         await invia_a_tutti(await asyncio.to_thread(messaggio_pagine))
         in_disparte(prendi_loghi())
 
@@ -159,13 +165,13 @@ async def aggiorna_temperature() -> None:
         righe = await asyncio.to_thread(temperature.leggi)
         if telefono.batteria:
             gradi, livello = telefono.batteria
-            righe.append(scheda("Telefono", "telefono", gradi, f"batteria al {livello}%", 40, 45))
+            righe.append(scheda(tr("Telefono", "Phone"), "telefono", gradi, tr(f"batteria al {livello}%", f"battery at {livello}%"), 40, 45))
         gradi_cpu.extend(r["gradi"] for r in righe if r["icona"] == "cpu" and r["gradi"] is not None)
         await manda_lettura("temperature", righe)
         righe = await asyncio.to_thread(carichi.leggi)
         for r in righe:
             valore = r["valore"] if r["percento"] is None else r["percento"]
-            if valore != "n.d.":
+            if valore not in ("n.d.", "n/a"):
                 storia.setdefault(r["id"], deque(maxlen=PUNTI)).append(float(valore))
         await manda_lettura("carichi", righe)
 
@@ -265,6 +271,7 @@ def versione() -> str:
 @app.get("/")
 def pagina() -> HTMLResponse:
     html = (CARTELLA / "index.html").read_text(encoding="utf-8").replace("__TOKEN__", TOKEN)
+    html = html.replace("__LINGUA__", lingua.attuale)
     html = re.sub(r'(/pagina/[a-z]+\.(?:js|css))"', rf'\1?v={versione()}"', html)
     return HTMLResponse(
         html,
@@ -343,10 +350,10 @@ def aspetto(tasto: Tasto) -> dict:
         logo = siti.logo(tasto.sito)
     if tasto.tasti is not None:
         dentro = [aspetto(t) for t in tasto.tasti]
-        return {"id": tasto.id, "nome": tasto.nome, "icona": tasto.icona, "tasti": dentro}
+        return {"id": tasto.id, "nome": lingua.nome(tasto.nome), "icona": tasto.icona, "tasti": dentro}
     return {
         "id": tasto.id,
-        "nome": tasto.nome,
+        "nome": lingua.nome(tasto.nome),
         "logo": logo,
         "icona": tasto.icona or (None if logo else "internet" if tasto.sito else "avvia"),
         "programma": bool(tasto.programma),
@@ -362,6 +369,7 @@ def messaggio_pagine() -> dict:
     return {
         "tipo": "pagine",
         "sistema": "macos" if MAC else "windows",
+        "lingua": config.lingua,  # None: al primo avvio il telefono la chiede
         "carichi": lettura("carichi"),
         "claude": assistente.stato(),
         "info": info,
@@ -370,7 +378,7 @@ def messaggio_pagine() -> dict:
             {
                 "id": p.id,
                 "icona": p.icona,
-                "nome": p.nome,
+                "nome": lingua.nome(p.nome),
                 "tipo": p.tipo,
                 "tasti": [aspetto(t) for t in p.tasti],
                 "righe": letture.get(p.tipo, []),
@@ -415,11 +423,11 @@ async def fra_poco(tasto: Tasto) -> None:
     global conto
     try:
         for secondi in range(SECONDI_CONTO, 0, -1):
-            await invia_a_tutti({"tipo": "conto", "nome": tasto.nome, "secondi": secondi})
+            await invia_a_tutti({"tipo": "conto", "nome": lingua.nome(tasto.nome), "secondi": secondi})
             await asyncio.sleep(1)
     finally:
         conto = None
-        await invia_a_tutti({"tipo": "conto", "nome": tasto.nome, "secondi": 0})
+        await invia_a_tutti({"tipo": "conto", "nome": lingua.nome(tasto.nome), "secondi": 0})
     log.info("dal telefono: %s", tasto.nome)
     await premi(tasto)
 
@@ -456,7 +464,7 @@ async def manda_catalogo(ws: WebSocket) -> None:
             "pronte": [
                 {
                     "id": id_,
-                    "nome": p["nome"],
+                    "nome": lingua.nome(p["nome"]),
                     "icona": p.get("icona") or p.get("interruttore") or p.get("sistema"),
                 }
                 for id_, p in modifiche.PRONTE.items()
@@ -475,7 +483,7 @@ async def manda_scheda(ws: WebSocket) -> None:
     if scheda:
         await ws.send_json({"tipo": "scheda_davanti", **scheda})
     else:
-        await ws.send_json({"tipo": "avviso", "testo": "In Chrome non c'è un sito aperto davanti"})
+        await ws.send_json({"tipo": "avviso", "testo": tr("In Chrome non c'è un sito aperto davanti", "Chrome has no website open in front")})
 
 
 async def modifica(ws: WebSocket, richiesta: dict) -> None:
@@ -567,7 +575,7 @@ async def schermo_del_pc(ws: WebSocket) -> None:
         quale = ws.query_params.get("quale", "")
         await schermo.servi(ws, int(quale) if re.fullmatch("[1-9]", quale) else 2)
     else:
-        await ws.send_json({"avviso": "Gli schermi del PC sono disattivati in config.yaml"})
+        await ws.send_json({"avviso": tr("Gli schermi del PC sono disattivati in config.yaml", "The PC screens are turned off in config.yaml")})
         await ws.close()
 
 
@@ -653,20 +661,21 @@ async def canale(ws: WebSocket) -> None:
 
 
 def avvia() -> None:
-    if scrivania.privilegio_basso():
-        log.warning(scrivania.SENZA_PRIVILEGIO)
+    lingua.usa(None)  # finché non si legge config.yaml
     if not FILE_CONFIG.exists():  # primo avvio
         shutil.copyfile(FILE_CONFIG.with_name(ESEMPIO), FILE_CONFIG)
         if MAC:
             tutti = FILE_CONFIG.read_text(encoding="utf-8")
             FILE_CONFIG.write_text(modifiche.solo_presenti(tutti, programmi.installato), encoding="utf-8")
     try:
-        carica(FILE_CONFIG)
+        lingua.usa(carica(FILE_CONFIG).lingua)
     except ErroreConfig as errore:
-        raise SystemExit(f"config.yaml non valido: {errore}") from None
+        raise SystemExit(tr(f"config.yaml non valido: {errore}", f"invalid config.yaml: {errore}")) from None
+    if scrivania.privilegio_basso():
+        log.warning(tr(*scrivania.SENZA_PRIVILEGIO))
     with socket.socket() as prova:
         if prova.connect_ex((HOST, PORTA)) == 0:
-            raise SystemExit(f"la porta {PORTA} è occupata: la pulsantiera è già avviata?")
+            raise SystemExit(tr(f"la porta {PORTA} è occupata: la pulsantiera è già avviata?", f"port {PORTA} is in use: is Pulsantiera already running?"))
 
     servizio = uvicorn.Server(
         uvicorn.Config(

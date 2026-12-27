@@ -10,6 +10,7 @@ import psutil
 
 from . import temperature
 from .letture import gb, indicatore, indicatore_ram
+from .lingua import tr
 
 POSIZIONE_WATT = 3204  # fPower in CoreTempSharedDataEx
 
@@ -33,22 +34,22 @@ def leggi() -> list[dict]:
     if gpu:
         w_gpu = gpu.sensori.get(temperature.WATT_GPU)
         carico = gpu.sensori.get(temperature.CARICO_GPU)
-        memoria = f"memoria {gb(gpu.usata * 2**20)} di {gb(gpu.totale * 2**20)} GB"
+        memoria = f"{tr('memoria', 'memory')} {gb(gpu.usata * 2**20)} {tr('di', 'of')} {gb(gpu.totale * 2**20)} GB"
         righe.insert(
             1,
             indicatore(
-                "gpu", "Scheda video", "gpu", carico, "n.d." if carico is None else str(carico),
+                "gpu", tr("Scheda video", "Graphics card"), "gpu", carico, tr("n.d.", "n/a") if carico is None else str(carico),
                 "" if carico is None else "%", f"{_watt(w_gpu)} · {memoria}",
             ),
         )  # fmt: skip
     misurati = [w for w in (w_cpu, w_gpu) if w is not None]
     if misurati:
-        nomi = " + ".join(n for n, w in (("CPU", w_cpu), ("scheda video", w_gpu)) if w is not None)
+        nomi = " + ".join(n for n, w in (("CPU", w_cpu), (tr("scheda video", "graphics card"), w_gpu)) if w is not None)
         righe.append(
-            indicatore("watt", "Consumo", "avvia", None, str(round(sum(misurati))), "W", nomi)
+            indicatore("watt", tr("Consumo", "Power draw"), "avvia", None, str(round(sum(misurati))), "W", nomi)
         )
     return righe
 
 
 def _watt(valore: float | None) -> str:
-    return "watt n.d." if valore is None else f"{valore:.0f} W"
+    return tr("watt n.d.", "watts n/a") if valore is None else f"{valore:.0f} W"

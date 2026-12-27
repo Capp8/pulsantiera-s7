@@ -16,6 +16,7 @@ from urllib.parse import urljoin, urlsplit
 from PIL import Image, ImageDraw, ImageStat
 
 from . import loghi
+from .lingua import tr
 
 log = logging.getLogger("uvicorn.error")
 
@@ -42,14 +43,14 @@ def normalizza(testo) -> str:
         host = parti.hostname or ""
         parti.port  # noqa: B018  una porta non valida solleva ValueError
     except ValueError:
-        raise ValueError("Scrivi un indirizzo come paramountplus.com") from None
+        raise ValueError(tr("Scrivi un indirizzo come paramountplus.com", "Type an address like paramountplus.com")) from None
     if (
         not re.fullmatch(r"https?://[^\s\"'<>\\^`{|}\x00-\x1f]+", testo, re.I)
         or len(testo) > 2000
         or "@" in parti.netloc
         or not re.fullmatch(r"([\w-]+\.)+[\w-]{2,}|localhost|[\d.]+", host)
     ):
-        raise ValueError("Scrivi un indirizzo come paramountplus.com")
+        raise ValueError(tr("Scrivi un indirizzo come paramountplus.com", "Type an address like paramountplus.com"))
     return testo
 
 

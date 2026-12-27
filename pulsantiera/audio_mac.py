@@ -11,6 +11,8 @@ from ctypes import POINTER, byref, c_float, c_uint32, c_void_p
 
 import objc
 
+from .lingua import tr
+
 _coreaudio = ctypes.CDLL("/System/Library/Frameworks/CoreAudio.framework/CoreAudio")
 # Il volume "virtuale", che vale per tutti i canali insieme, lo aggiunge questa libreria.
 ctypes.CDLL("/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox")
@@ -96,7 +98,7 @@ def _scrivi(oggetto: int, quale: str, ambito: str, valore, elemento: int = 0) ->
         oggetto, _proprieta(quale, ambito, elemento), 0, None, ctypes.sizeof(valore), byref(valore)
     )
     if esito:
-        raise OSError(f"macOS non cambia il volume (errore {esito})")
+        raise OSError(tr(f"macOS non cambia il volume (errore {esito})", f"macOS does not change the volume (error {esito})"))
 
 
 def _cursori(oggetto: int, ambito: str) -> list[tuple[str, int]]:
@@ -240,5 +242,10 @@ def accendi_microfono(acceso: bool) -> None:
             for microfono in cambiati:
                 _ammutolisci(microfono, ENTRATA, False)
             nome = _testo(_predefinito(ENTRATA) or 0, "lnam")
-            raise OSError(f"{nome or 'il microfono'} non si può spegnere da qui")
+            raise OSError(
+                tr(
+                    f"{nome or 'il microfono'} non si può spegnere da qui",
+                    f"{nome or 'the microphone'} cannot be turned off from here",
+                )
+            )
         time.sleep(0.05)

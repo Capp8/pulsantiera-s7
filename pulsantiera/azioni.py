@@ -7,6 +7,7 @@ import time
 from dataclasses import dataclass
 
 from . import MAC, interruttori, sistema
+from .lingua import tr
 from .piattaforma import schede, scrivania
 
 NIENTE_FINESTRA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -58,9 +59,9 @@ def esegui(tasto: Tasto) -> tuple[bool, str]:
         else:
             scrivania.apri(tasto.programma, tasto.processo)
     except subprocess.CalledProcessError as errore:
-        return False, _testo(errore.stderr).strip()[:120] or "rifiutato dal sistema"
+        return False, _testo(errore.stderr).strip()[:120] or tr("rifiutato dal sistema", "refused by the system")
     except subprocess.TimeoutExpired:
-        return False, "il sistema non risponde"
+        return False, tr("il sistema non risponde", "the system is not responding")
     except OSError as errore:
         return False, errore.strerror or str(errore)
     return True, ""
@@ -102,10 +103,10 @@ def _comando(tasto: Tasto) -> tuple[bool, str]:
     except subprocess.TimeoutExpired:
         _chiudi_albero(processo)
         processo.communicate()
-        return False, f"interrotto dopo {tasto.timeout:.0f} s"
+        return False, tr(f"interrotto dopo {tasto.timeout:.0f} s", f"stopped after {tasto.timeout:.0f} s")
 
     durata = time.monotonic() - inizio
     if processo.returncode == 0:
         return True, f"{durata:.1f} s"
     righe = [r.strip() for r in _testo(uscita).splitlines() if r.strip()]
-    return False, righe[-1][:120] if righe else f"codice {processo.returncode}"
+    return False, righe[-1][:120] if righe else tr(f"codice {processo.returncode}", f"code {processo.returncode}")
