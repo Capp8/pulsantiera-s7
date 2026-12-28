@@ -77,9 +77,58 @@ def test_scorciatoia_arriva_a_windows():
     windows = scrivania
     if windows.privilegio_basso():
         pytest.skip("privilegio basso: usare uv run --isolated pytest")
+    if windows.finestra_protetta():
+        pytest.skip("davanti c'è una finestra protetta: Windows scarta i tasti simulati")
     # F24 non esiste sulle tastiere comuni, quindi non disturba nessun programma.
     codici = windows.leggi_scorciatoia("f24")
     windows.user32.GetAsyncKeyState(codici[0])
     windows.premi_scorciatoia(codici)
     time.sleep(0.05)
     assert windows.user32.GetAsyncKeyState(codici[0]) & 1
+
+
+@pytest.mark.skipif(MAC, reason="solo su Windows")
+@pytest.mark.parametrize("davanti, sotto, atteso", [("nielsenonline.exe", 7, False), ("nielsenonline.exe", None, True), ("regedit.exe", 7, True)])
+def test_solo_le_finestre_invadenti_si_scavalcano(monkeypatch, davanti, sotto, atteso):
+    portate = []
+
+    class Finto:
+        GetForegroundWindow = staticmethod(lambda: 1)
+        SetForegroundWindow = staticmethod(portate.append)
+
+    monkeypatch.setattr(scrivania, "user32", Finto)
+    monkeypatch.setattr(scrivania, "finestra_protetta", lambda: not portate)
+    monkeypatch.setattr(scrivania, "processo_di", lambda _: davanti)
+    monkeypatch.setattr(scrivania, "_finestra_sotto", lambda: sotto)
+    monkeypatch.setattr(scrivania, "_attiva_da_nuovo", lambda _: pytest.fail("bastava il primo modo"))
+    assert scrivania.bloccato() is atteso
+    assert portate == ([] if atteso else [7])
+
+
+@pytest.mark.parametrize("nome, valido", [("MiaAttivita", True), ('"/create x"', False), ("[a]", False)])
+def test_chiudi_popup_e_il_nome_di_un_attivita(tmp_path, nome, valido):
+    percorso = scrivi(tmp_path, "{id: x, comando: a}", f"chiudi_popup: {nome}\n")
+    if valido:
+        assert carica(percorso).chiudi_popup == nome
+    else:
+        with pytest.raises(ErroreConfig, match="chiudi_popup"):
+            carica(percorso)
+
+
+@pytest.mark.skipif(MAC, reason="solo su Windows")
+def test_il_popup_si_chiude_solo_se_c_e_qualcuno(monkeypatch):
+    avviate, stato = [], {"aperto": True, "input": 5}
+    monkeypatch.setattr(scrivania, "_popup_aperto", lambda: stato["aperto"])
+    monkeypatch.setattr(scrivania, "_ultimo_input", lambda: stato["input"])
+    monkeypatch.setattr(scrivania.subprocess, "run", lambda comando, **_: avviate.append(comando))
+    popup = scrivania.Popup()
+    assert not popup.controlla("Mia") and not popup.controlla("Mia")  # nessuno al PC
+    stato["input"] = 6  # qualcuno muove il mouse
+    assert popup.controlla("Mia")
+    assert not popup.controlla("Mia")  # non a raffica
+    assert avviate == [["schtasks", "/run", "/tn", "Mia"]]
+    popup = scrivania.Popup()
+    popup.tocco = True  # un tocco dal telefono
+    assert popup.controlla("Mia")
+    stato["aperto"] = False
+    assert not popup.controlla("Mia") and popup.tocco is False

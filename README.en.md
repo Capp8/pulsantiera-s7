@@ -476,7 +476,7 @@ You can also find these on the [website](https://capp8.github.io/pulsantiera-s7/
 | “install the app” in the program | The app is missing or outdated: repeat step 3 |
 | `unauthorized` in `adb devices` | Accept the question on the phone's screen |
 | It does not connect over Wi-Fi | Connect the cable for thirty seconds: the phone's address may have changed |
-| “Administrator window” | Windows does not accept simulated clicks and keys in windows running as administrator |
+| “A protected window is in front on the PC” | A program started as administrator, or one that puts itself on top of everything: while it is there, Windows does not accept simulated clicks and keys. Close it with the PC's mouse. The Nielsen Online popup is bypassed automatically; if you have a Windows scheduled task that closes it, put its name in `config.yaml` with `chiudi_popup: TaskName` (“close popup”): it runs only when you use the phone or the PC |
 | On a Mac, clicks and keys that do nothing | Grant the **Accessibility** permission ([how to](#on-a-mac)) and restart Pulsantiera |
 | On Windows, shortcuts that do nothing | Start it with `uv run --isolated`: on some drives Windows reduces the program's privileges |
 | The PC screens are not in **More** | You need app 1.2 or later: follow [Updating](#updating). If you already have it, check that `config.yaml` does not contain `schermi_pc: false` |

@@ -59,6 +59,7 @@ class Config:
     wifi: bool = False
     schermi_pc: bool = True
     lingua: str | None = None  # None: il telefono la chiede
+    chiudi_popup: str | None = None  # attività pianificata di Windows che chiude i popup invadenti
     tasti: dict[str, Tasto] = field(init=False)
 
     def __post_init__(self):
@@ -214,7 +215,7 @@ def da_testo(testo: str) -> Config:
     pagine = dati.get("pagine") if isinstance(dati, dict) else None
     _esigi(isinstance(pagine, dict) and pagine, tr('manca l\'elenco "pagine"', 'the "pagine" list is missing'))
 
-    ignoti = dati.keys() - {"pagine", "wifi", "schermi_pc", "lingua"}
+    ignoti = dati.keys() - {"pagine", "wifi", "schermi_pc", "lingua", "chiudi_popup"}
     _esigi(not ignoti, tr(f"campo sconosciuto {', '.join(map(str, ignoti))}", f"unknown field {', '.join(map(str, ignoti))}"))
     wifi = dati.get("wifi", False)
     _esigi(isinstance(wifi, bool), tr('"wifi" deve essere true o false', '"wifi" must be true or false'))
@@ -223,7 +224,13 @@ def da_testo(testo: str) -> Config:
     scelta = dati.get("lingua")
     _esigi(scelta is None or scelta in LINGUE, tr('"lingua" deve essere it o en', '"lingua" must be it or en'))
 
-    config = Config(tuple(_pagina(id_, p) for id_, p in pagine.items()), wifi, schermi_pc, scelta)
+    popup = dati.get("chiudi_popup")
+    _esigi(
+        popup is None or isinstance(popup, str) and re.fullmatch(r"[\w][\w .-]*", popup),
+        tr('"chiudi_popup" deve essere il nome di un\'attività pianificata', '"chiudi_popup" must be the name of a scheduled task'),
+    )
+
+    config = Config(tuple(_pagina(id_, p) for id_, p in pagine.items()), wifi, schermi_pc, scelta, popup)
     visti = set()
     for tasto in (t for p in config.pagine for t in tutti(p.tasti)):
         _esigi(tasto.id not in visti, tr(f'id "{tasto.id}" usato due volte', f'id "{tasto.id}" used twice'))

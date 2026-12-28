@@ -17,7 +17,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 
 from . import MAC
 from .lingua import tr
-from .piattaforma import Codificatore, Foto, inietta, monitor_collegati, schermo_virtuale
+from .piattaforma import Codificatore, Foto, inietta, monitor_collegati, schermo_virtuale, scrivania
 from .tocco import Tocco
 
 log = logging.getLogger("uvicorn.error")
@@ -129,6 +129,9 @@ class Sessione:
                 if partenza:
                     self.ritardi.append(time.perf_counter() - partenza)
             elif "tocchi" in messaggio:
+                # Al primo dito: come per il mouse, con una finestra protetta davanti il tocco andrebbe perso.
+                if self.tocco.libero and scrivania.bloccato():
+                    log.warning("tocco: %s", tr(*scrivania.AVVISO))
                 self._tocca(self.tocco.gestisci, messaggio["tocchi"])
 
     async def mantieni(self) -> None:

@@ -747,7 +747,9 @@ function diCosaVedo() {
 }
 document.addEventListener('visibilitychange', () => {
   diCosaVedo();
-  if (!document.hidden && !modifica.attiva) disegnaTestata();
+  if (document.hidden) return;
+  controllaFilo();
+  if (!modifica.attiva) disegnaTestata();
 });
 
 function segnaPagina(indice) {
@@ -1046,9 +1048,13 @@ function mostraConto(m) {
 // Quando il PC torna si ricarica la pagina: il token cambia a ogni avvio.
 function riprova() {
   setTimeout(() => {
-    fetch('/vivo', { cache: 'no-store' }).then((r) => {
+    // Anche questa richiesta può finire su un canale morto: dopo un po' si lascia e se ne apre un altro.
+    const ferma = new AbortController();
+    const scade = setTimeout(() => ferma.abort(), 4000);
+    fetch('/vivo', { cache: 'no-store', signal: ferma.signal }).then((r) => {
+      clearTimeout(scade);
       if (r.ok) location.reload(); else riprova();
-    }, riprova);
+    }, () => { clearTimeout(scade); riprova(); });
   }, 1500);
 }
 
@@ -1056,9 +1062,36 @@ const ws = new WebSocket('ws://' + location.host + '/ws', ['pulsantiera', TOKEN]
 manda = (messaggio) => {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(messaggio));
 };
+
+/* Mentre il telefono dorme via Wi-Fi il PC può chiudere questo canale senza che qui si sappia: l'app vede il PC, che
+   risponde su un altro canale, ma i tocchi vanno persi. Perciò allo sblocco, e al tocco dopo un silenzio, si chiede
+   un'eco: se non arriva ci si ricollega. */
+const SILENZIO = 5000, ATTESA_ECO = 3000;
+let conosceEco = false; // una pulsantiera avviata prima di un aggiornamento non risponderebbe
+let sentito = 0;
+let attesaEco = null;
+function controllaFilo() {
+  if (!conosceEco || attesaEco || ws.readyState !== WebSocket.OPEN) return;
+  manda({ eco: true });
+  attesaEco = setTimeout(() => {
+    attesaEco = null;
+    if (document.hidden) return; // riaddormentato prima della risposta: si ricontrolla allo sblocco
+    conosceEco = false;
+    ws.onclose = null; // su un canale morto arriverebbe troppo tardi
+    ws.close();
+    trova('attesa').hidden = false;
+    riprova();
+  }, ATTESA_ECO);
+}
+document.addEventListener('pointerdown', () => { if (Date.now() - sentito > SILENZIO) controllaFilo(); }, true);
+
 ws.onmessage = (evento) => {
   const m = JSON.parse(evento.data);
+  sentito = Date.now();
+  clearTimeout(attesaEco);
+  attesaEco = null;
   if (m.tipo === 'pagine') {
+    conosceEco = m.eco === true;
     if (m.lingua && m.lingua !== LINGUA) { location.reload(); return; } // scelta adesso: tutti i testi cambiano
     creaPagine(m);
     if (m.lingua === null) chiediLingua();

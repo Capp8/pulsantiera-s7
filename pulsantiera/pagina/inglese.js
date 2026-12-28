@@ -369,9 +369,10 @@ window.INGLESE = {
   'Senza cavo non si collega': 'It does not connect without the cable',
   "Telefono e PC devono essere sulla stessa rete. Ricollega il cavo per trenta secondi: l'indirizzo del telefono potrebbe essere cambiato.":
     "Phone and PC must be on the same network. Plug the cable back in for thirty seconds: the phone's address may have changed.",
-  'In una finestra tocchi e tasti non fanno nulla': 'In one window, taps and keys do nothing',
-  'Quel programma è stato avviato come amministratore: lì Windows non accetta clic e tasti dal telefono. Usa il mouse e la tastiera del PC.':
-    "That program was started as administrator: Windows does not accept clicks and keys from the phone there. Use the PC's mouse and keyboard.",
+  'Il telefono è collegato ma tocchi e tasti non fanno nulla':
+    'The phone is connected but taps and keys do nothing',
+  "Sul PC c'è davanti una finestra protetta: un programma avviato come amministratore, o uno che si mette sopra a tutto da solo. Finché resta lì Windows non accetta clic e tasti dal telefono: chiudila con il mouse del PC.":
+    "A protected window is in front on the PC: a program started as administrator, or one that puts itself on top of everything. While it is there, Windows does not accept clicks and keys from the phone: close it with the PC's mouse.",
   'Manca il permesso. Sul Mac apri Impostazioni di Sistema, Privacy e sicurezza, Accessibilità e attiva la voce della pulsantiera, che può chiamarsi python.':
     'The permission is missing. On the Mac open System Settings, Privacy & Security, Accessibility and turn on the Pulsantiera entry, which may be called python.',
   'In Altro non vedo gli schermi del PC': 'I cannot see the PC screens under More',

@@ -8,6 +8,7 @@ from starlette.websockets import WebSocketDisconnect
 from pulsantiera import MAC, server
 from pulsantiera.azioni import Tasto, esegui
 from pulsantiera.configurazione import Config, Pagina
+from pulsantiera.piattaforma import scrivania
 
 BUONA = {"origin": server.ORIGINE}
 
@@ -83,6 +84,13 @@ def test_tocco_ed_esito(client, id_, atteso):
         assert (fine["id"], fine["stato"]) == (id_, atteso)
         if atteso == "errore":
             assert fine["dettaglio"] == "si e rotto"
+
+
+def test_eco_dice_che_il_canale_e_vivo(client):
+    with apri(client) as ws:
+        assert ws.receive_json()["eco"] is True
+        ws.send_json({"eco": True})
+        assert ws.receive_json() == {"tipo": "eco"}
 
 
 def test_messaggi_non_validi_ignorati(client):
@@ -231,3 +239,15 @@ def test_il_telefono_sa_quali_schermi_sono_copie(client, monkeypatch):
         server.usa(Config((), schermi_pc=acceso))
         asyncio.run(server.aggiorna_info())
         assert server.messaggio_pagine()["info"]["schermi"] == attesi
+
+
+def test_scorciatoia_davanti_a_una_finestra_protetta(monkeypatch):
+    premute = []
+    monkeypatch.setattr(scrivania, "premi_scorciatoia", premute.append)
+    monkeypatch.setattr(scrivania, "bloccato", lambda: True)
+    riuscito, dettaglio = esegui(Tasto("x", "X", scorciatoia="a"))
+    assert (riuscito, dettaglio) == (False, scrivania.AVVISO[0])
+    assert not premute
+    monkeypatch.setattr(scrivania, "bloccato", lambda: False)
+    assert esegui(Tasto("x", "X", scorciatoia="a")) == (True, "")
+    assert len(premute) == 1

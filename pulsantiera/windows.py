@@ -3,6 +3,7 @@
 import ctypes
 import os
 import subprocess
+import sys
 import time
 from ctypes import wintypes
 
@@ -11,6 +12,9 @@ from .lingua import tr
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+dwmapi = ctypes.WinDLL("dwmapi")
+dwmapi.DwmGetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+DWMWA_CLOAKED = 14
 
 
 # Nelle due lingue: si sceglie quando si mostrano.
@@ -21,8 +25,8 @@ SENZA_PRIVILEGIO = (
     "Start with: uv run --isolated python -m pulsantiera",
 )
 AVVISO = (
-    "Finestra di amministratore: Windows non accetta clic e tasti dal telefono",
-    "Administrator window: Windows does not accept clicks and keys from the phone",
+    "Sul PC c'è davanti una finestra protetta: finché resta lì Windows rifiuta clic e tasti dal telefono",
+    "A protected window is in front on the PC: while it is there, Windows refuses clicks and keys from the phone",
 )
 
 
@@ -265,36 +269,182 @@ advapi32.OpenProcessToken.argtypes = [
 advapi32.GetTokenInformation.argtypes = [
     wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD),
 ]  # fmt: skip
+advapi32.GetSidSubAuthorityCount.argtypes = [ctypes.c_void_p]
+advapi32.GetSidSubAuthorityCount.restype = ctypes.POINTER(ctypes.c_ubyte)
+advapi32.GetSidSubAuthority.argtypes = [ctypes.c_void_p, wintypes.DWORD]
+advapi32.GetSidSubAuthority.restype = ctypes.POINTER(wintypes.DWORD)
 TOKEN_QUERY = 0x8
-TOKEN_ELEVATION = 20
-ERROR_ACCESS_DENIED = 5
+TOKEN_INTEGRITY_LEVEL = 25
 
 
-def _amministratore(processo: int) -> bool:
+def _integrita(processo: int) -> int | None:
+    """Quanto Windows protegge un programma (0x2000 è il normale); None se non lo lascia sapere."""
     chiave = wintypes.HANDLE()
     if not advapi32.OpenProcessToken(processo, TOKEN_QUERY, ctypes.byref(chiave)):
-        return ctypes.get_last_error() == ERROR_ACCESS_DENIED
+        return None
     try:
-        elevato, scritti = wintypes.DWORD(), wintypes.DWORD()
-        advapi32.GetTokenInformation(
-            chiave, TOKEN_ELEVATION, ctypes.byref(elevato), 4, ctypes.byref(scritti)
-        )
-        return bool(elevato.value)
+        dati = ctypes.create_string_buffer(256)
+        scritti = wintypes.DWORD()
+        if not advapi32.GetTokenInformation(chiave, TOKEN_INTEGRITY_LEVEL, dati, len(dati), ctypes.byref(scritti)):
+            return None
+        sid = ctypes.c_void_p.from_buffer(dati).value
+        return advapi32.GetSidSubAuthority(sid, advapi32.GetSidSubAuthorityCount(sid)[0] - 1)[0]
     finally:
         kernel32.CloseHandle(chiave)
 
 
 def finestra_protetta() -> bool:
-    """Vero se davanti c'è un programma avviato come amministratore e questo non lo è."""
+    """Vero se davanti c'è un programma più protetto di questo: Windows gli scarta in silenzio clic e tasti simulati.
+
+    Sono quelli avviati come amministratore, ma anche altri che Windows autorizza a stare sopra a tutto.
+    """
     pid = wintypes.DWORD()
     user32.GetWindowThreadProcessId(user32.GetForegroundWindow(), ctypes.byref(pid))
     processo = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid.value)
     if not processo:
         return False
     try:
-        return _amministratore(processo) and not _amministratore(kernel32.GetCurrentProcess())
+        suo, mio = _integrita(processo), _integrita(kernel32.GetCurrentProcess())
+        return mio is not None and (suo is None or suo > mio)
     finally:
         kernel32.CloseHandle(processo)
+
+
+# Programmi che da soli, dopo un po' che il PC è fermo, mettono davanti una finestra protetta. Per gli altri si avvisa
+# e basta: se la finestra l'ha scelta l'utente, i tasti finirebbero in un programma che non si aspetta.
+INVADENTI = {"nielsenonline.exe"}
+
+
+def bloccato() -> bool:
+    """Vero se clic e tasti andrebbero persi. Se davanti c'è un programma invadente, prima ridà il posto alla
+    finestra che c'era sotto; la sua resta aperta."""
+    if not finestra_protetta():
+        return False
+    if processo_di(user32.GetForegroundWindow()).lower() in INVADENTI:
+        popup.tocco = True
+        sotto = _finestra_sotto()
+        if sotto:
+            user32.SetForegroundWindow(sotto)
+            time.sleep(0.05)
+            if finestra_protetta():
+                _attiva_da_nuovo(sotto)
+    return finestra_protetta()
+
+
+class _UltimoInput(ctypes.Structure):
+    _fields_ = [("cbSize", wintypes.UINT), ("dwTime", wintypes.DWORD)]
+
+
+def _ultimo_input() -> int:
+    """Cambia ogni volta che qualcuno muove il mouse o preme un tasto."""
+    ultimo = _UltimoInput(ctypes.sizeof(_UltimoInput))
+    user32.GetLastInputInfo(ctypes.byref(ultimo))
+    return ultimo.dwTime
+
+
+def _popup_aperto() -> bool:
+    trovato = False
+
+    @_Visita
+    def visita(finestra, _):
+        nonlocal trovato
+        trovato = bool(
+            user32.IsWindowVisible(finestra)
+            and _classe(finestra) == "#32770"  # una finestra di dialogo
+            and processo_di(finestra).lower() in INVADENTI
+        )
+        return not trovato
+
+    user32.EnumWindows(visita, 0)
+    return trovato
+
+
+class Popup:
+    """Chiude i popup invadenti con un'attività pianificata scelta dall'utente (chiudi_popup in config.yaml).
+
+    Chiedono chi sta usando il PC: si aspetta quindi che qualcuno lo usi davvero, dal telefono o con il mouse.
+    """
+
+    RIPOSO = 15  # secondi prima di riprovare
+
+    def __init__(self):
+        self.tocco = False  # dal telefono è arrivato un comando mentre il popup era davanti
+        self._input: int | None = None  # l'ultimo quando il popup è comparso; None: non c'è
+        self._prossimo = 0.0
+
+    def controlla(self, attivita: str) -> bool:
+        """Da ripetere ogni secondo. Vero se ha avviato l'attività."""
+        if not _popup_aperto():
+            self._input, self.tocco = None, False
+            return False
+        ora = _ultimo_input()
+        if self._input is None:
+            self._input = ora
+        if not self.tocco and ora == self._input or time.monotonic() < self._prossimo:
+            return False
+        self._prossimo = time.monotonic() + self.RIPOSO
+        subprocess.run(
+            ["schtasks", "/run", "/tn", attivita],
+            check=True, capture_output=True, timeout=10, creationflags=subprocess.CREATE_NO_WINDOW,
+        )  # fmt: skip
+        return True
+
+
+popup = Popup()
+
+
+def _attiva_da_nuovo(finestra: int) -> None:
+    """Windows può negare il cambio di finestra a un programma avviato da tempo, ma lo concede a uno appena nato."""
+    comando = f"import ctypes; ctypes.windll.user32.SetForegroundWindow(ctypes.c_void_p({int(finestra)}))"
+    try:
+        subprocess.run(
+            [sys.executable, "-I", "-S", "-c", comando], timeout=2, creationflags=subprocess.CREATE_NO_WINDOW
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return  # resta davanti: chi chiama avvisa
+    time.sleep(0.05)
+
+
+def _finestra_sotto() -> int | None:
+    """La più vicina al davanti fra le finestre normali, non ridotte a icona e non protette."""
+    mio = _integrita(kernel32.GetCurrentProcess())
+    trovata = None
+
+    @_Visita
+    def visita(finestra, _):
+        nonlocal trovata
+        if (
+            not user32.IsWindowVisible(finestra)
+            or user32.IsIconic(finestra)
+            or not user32.GetWindowTextLengthW(finestra)
+            or user32.GetWindowLongW(finestra, GWL_EXSTYLE) & WS_EX_TOOLWINDOW
+            or _classe(finestra) in CLASSI_ESCLUSE
+            or _nascosta(finestra)
+        ):
+            return True
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(finestra, ctypes.byref(pid))
+        processo = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid.value)
+        if not processo:
+            return True
+        try:
+            suo = _integrita(processo)
+        finally:
+            kernel32.CloseHandle(processo)
+        if mio is None or suo is None or suo > mio:
+            return True
+        trovata = finestra
+        return False  # basta la prima: si visitano da quella davanti
+
+    user32.EnumWindows(visita, 0)
+    return trovata
+
+
+def _nascosta(finestra: int) -> bool:
+    """Le app dello Store sospese e gli altri desktop risultano visibili, ma non lo sono."""
+    segno = wintypes.DWORD()
+    dwmapi.DwmGetWindowAttribute(finestra, DWMWA_CLOAKED, ctypes.byref(segno), 4)
+    return bool(segno.value)
 
 
 def finestre_di(processo: str) -> list[int]:

@@ -20,6 +20,11 @@ class Tocco:
         self._manda = manda
         self._giu: dict[int, tuple[int, int]] = {}
 
+    @property
+    def libero(self) -> bool:
+        """Vero se nessun dito è appoggiato."""
+        return not self._giu
+
     def gestisci(self, dita) -> None:
         """Ogni voce è [numero, fase, x, y]. Quelle non valide non fanno nulla."""
         if not isinstance(dita, list):

@@ -23,25 +23,27 @@ class Telecomando:
 
     def gestisci(self, messaggio: dict) -> str | None:
         """Esegue il messaggio; quelli non validi non fanno nulla. Restituisce un avviso."""
-        if "mouse" in messaggio:
-            controlla = self._mouse(messaggio)
-        elif "tasto" in messaggio:
-            controlla = self._tasto(messaggio["tasto"], messaggio.get("con", []))
-        else:
-            controlla = self._testo(messaggio.get("testo"))
-        # Windows scarta in silenzio l'input diretto a finestre con più privilegi.
-        if controlla and time.monotonic() > self._prossimo_controllo:
+        # Windows scarta in silenzio l'input diretto a finestre con più privilegi: si guarda prima di mandarlo.
+        avviso = None
+        if time.monotonic() > self._prossimo_controllo:
             self._prossimo_controllo = time.monotonic() + 1
-            if scrivania.finestra_protetta():
+            if scrivania.bloccato():
                 self._prossimo_controllo += 10
-                return tr(*scrivania.AVVISO)
-        return None
+                avviso = tr(*scrivania.AVVISO)
+        if "mouse" in messaggio:
+            valido = self._mouse(messaggio)
+        elif "tasto" in messaggio:
+            valido = self._tasto(messaggio["tasto"], messaggio.get("con", []))
+        else:
+            valido = self._testo(messaggio.get("testo"))
+        return avviso if valido else None
 
     def _mouse(self, m: dict) -> bool:
         gesto, x, y, tasto = m["mouse"], m.get("x"), m.get("y"), m.get("tasto")
         if gesto in ("muovi", "rotella"):
             if _intero(x) and _intero(y):
                 (scrivania.muovi_mouse if gesto == "muovi" else scrivania.rotella)(x, y)
+                return True
             return False
         if not isinstance(tasto, str) or tasto not in scrivania.TASTI_MOUSE:
             return False

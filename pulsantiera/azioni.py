@@ -55,6 +55,8 @@ def esegui(tasto: Tasto) -> tuple[bool, str]:
         elif tasto.sito:
             schede.apri_sito(tasto.sito, tasto.nome)
         elif tasto.scorciatoia:
+            if scrivania.bloccato():  # il sistema la scarterebbe senza dire nulla
+                return False, tr(*scrivania.AVVISO)
             scrivania.premi_scorciatoia(scrivania.leggi_scorciatoia(tasto.scorciatoia))
         else:
             scrivania.apri(tasto.programma, tasto.processo)

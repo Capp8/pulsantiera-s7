@@ -266,3 +266,23 @@ def test_se_lo_schermo_cambia_si_chiude_e_lo_dice(monkeypatch):
         assert ws.receive_json() == {"schermo": [10, 10]}
         monitor["uno"] = (0, 0, 20, 10)
         assert "cambiati" in ws.receive_json()["avviso"]
+
+
+def test_il_primo_dito_libera_dalle_finestre_protette(monkeypatch):
+    """Si guarda solo quando si appoggia il primo dito: a ogni movimento sarebbe troppo."""
+    fatti = []
+    monkeypatch.setattr(schermo.scrivania, "bloccato", lambda: bool(fatti.append("guarda")))
+    monkeypatch.setattr(schermo, "inietta", lambda contatti: fatti.append("tocca"))
+
+    class Finto:
+        arrivi = iter(['{"tocchi":[[0,0,9,9]]}', '{"tocchi":[[0,1,99,99]]}', '{"tocchi":[[0,2,99,99]]}'])
+
+        async def receive_text(self):
+            try:
+                return next(self.arrivi)
+            except StopIteration:
+                raise WebSocketDisconnect from None
+
+    with pytest.raises(WebSocketDisconnect):
+        asyncio.run(schermo.Sessione(Finto(), "uno", (0, 0, 100, 100)).ricevi())
+    assert fatti[:2] == ["guarda", "tocca"] and fatti.count("guarda") == 1

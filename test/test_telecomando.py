@@ -14,7 +14,7 @@ def chiamate(monkeypatch):
     fatte = []
     for nome in ("muovi_mouse", "rotella", "tasto_mouse", "premi_scorciatoia", "scrivi"):
         monkeypatch.setattr(scrivania, nome, lambda *a, nome=nome: fatte.append((nome, *a)))
-    monkeypatch.setattr(scrivania, "finestra_protetta", lambda: False)
+    monkeypatch.setattr(scrivania, "bloccato", lambda: False)
     monkeypatch.setattr(sistema, "esegui", lambda cosa: fatte.append(("sistema", cosa)))
     monkeypatch.setattr(server, "SECONDI_CONTO", 1)
     monkeypatch.setattr(server, "stati", {})

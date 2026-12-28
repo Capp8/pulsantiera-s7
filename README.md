@@ -474,7 +474,7 @@ Le trovi anche sul telefono, in **Altro → Guida → Domande frequenti**, e sul
 | «installa l'app» nel programma | L'app manca o è vecchia: ripeti il punto 3 |
 | `unauthorized` in `adb devices` | Accetta la domanda sullo schermo del telefono |
 | Via Wi-Fi non si collega | Ricollega il cavo per trenta secondi: l'indirizzo del telefono potrebbe essere cambiato |
-| «Finestra di amministratore» | Windows non accetta clic e tasti simulati nelle finestre avviate come amministratore |
+| «Sul PC c'è davanti una finestra protetta» | Un programma avviato come amministratore, o uno che si mette sopra a tutto da solo: finché resta lì Windows non accetta clic e tasti simulati. Chiudilo con il mouse del PC. Il popup di Nielsen Online viene scavalcato da solo; se hai un'attività pianificata di Windows che lo chiude, scrivine il nome in `config.yaml` con `chiudi_popup: NomeAttività`: parte solo quando usi il telefono o il PC |
 | Su Mac, clic e tasti che non fanno nulla | Dai il permesso **Accessibilità** ([come si fa](#su-mac)) e riavvia la pulsantiera |
 | Su Windows, scorciatoie che non fanno nulla | Avvia con `uv run --isolated`: da certi dischi Windows riduce i privilegi del programma |
 | In **Altro** non ci sono gli schermi del PC | Serve l'app 1.2 o una più recente: segui [Aggiornare](#aggiornare). Se ce l'hai già, controlla che in `config.yaml` non ci sia `schermi_pc: false` |

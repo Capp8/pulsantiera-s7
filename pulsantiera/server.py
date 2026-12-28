@@ -8,6 +8,7 @@ import re
 import secrets
 import shutil
 import socket
+import subprocess
 import time
 from collections import deque
 from collections.abc import Iterable
@@ -138,6 +139,18 @@ async def ripeti(secondi: float, funzione) -> None:
         await asyncio.sleep(secondi)
 
 
+async def segui_popup() -> None:
+    """Anche senza telefoni collegati: il popup dà fastidio pure a chi usa il mouse."""
+    while True:
+        await asyncio.sleep(1)
+        if config.chiudi_popup and not MAC:
+            try:
+                if await asyncio.to_thread(scrivania.popup.controlla, config.chiudi_popup):
+                    log.info(tr("popup: avviata l'attività %s", "popup: started the task %s"), config.chiudi_popup)
+            except (OSError, subprocess.SubprocessError) as errore:
+                log.warning("popup: %s", errore)
+
+
 async def aggiorna_interruttori() -> None:
     for tasto in list(config.tasti.values()):
         if tasto.interruttore and stati[tasto.id]["stato"] != "in_corso":
@@ -242,6 +255,7 @@ async def ciclo_di_vita(_: FastAPI):
     telefono.start()
     lavori = [
         asyncio.create_task(segui_config()),
+        asyncio.create_task(segui_popup()),
         asyncio.create_task(ripeti(1, aggiorna_interruttori)),
         asyncio.create_task(ripeti(1, aggiorna_volumi)),
         asyncio.create_task(ripeti(2, aggiorna_temperature)),
@@ -368,6 +382,7 @@ def aspetto(tasto: Tasto) -> dict:
 def messaggio_pagine() -> dict:
     return {
         "tipo": "pagine",
+        "eco": True,  # la pagina può controllare se questo canale è ancora vivo
         "sistema": "macos" if MAC else "windows",
         "lingua": config.lingua,  # None: al primo avvio il telefono la chiede
         "carichi": lettura("carichi"),
@@ -596,6 +611,9 @@ async def canale(ws: WebSocket) -> None:
             except ValueError:
                 continue
             if not isinstance(messaggio, dict):
+                continue
+            if messaggio.get("eco") is True:
+                await ws.send_json({"tipo": "eco"})
                 continue
             if isinstance(messaggio.get("volume"), str):
                 await regola(messaggio)

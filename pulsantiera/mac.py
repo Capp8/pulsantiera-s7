@@ -38,6 +38,9 @@ def finestra_protetta() -> bool:
     return not AXIsProcessTrusted()
 
 
+bloccato = finestra_protetta  # qui non c'è una finestra da togliere di mezzo
+
+
 # --- Tastiera ---------------------------------------------------------------
 
 COMANDO, MAIUSCOLE, OPZIONE, CONTROLLO = 0x37, 0x38, 0x3A, 0x3B
